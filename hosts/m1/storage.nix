@@ -236,6 +236,7 @@ in {
     nfs.settings.nfsd = {
       # homes listen on hstore only; 2049 on the cluster addr is ganesha's
       host = net.hstore.hosts.m1;
+      vers2 = false;
       vers3 = false;
       udp = false;
       threads = 16;
