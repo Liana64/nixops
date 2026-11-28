@@ -2,10 +2,11 @@
 #   /             tmpfs             (ephemeral)
 #   /dev/sda
 #     ├─ p1  ESP    512M  vfat → /boot
-#     └─ p2  btrfs  rest
-#         ├─ /@nix      → /nix
-#         ├─ /@persist  → /persist
-#         └─ /@log      → /var/log
+#     └─ p2  luks   rest
+#         └─ btrfs
+#             ├─ /@nix      → /nix
+#             ├─ /@persist  → /persist
+#             └─ /@log      → /var/log
 {
   disko.devices = {
     nodev."/" = {
@@ -33,20 +34,26 @@
           root = {
             size = "100%";
             content = {
-              type = "btrfs";
-              extraArgs = ["-f"];
-              subvolumes = {
-                "/@nix" = {
-                  mountpoint = "/nix";
-                  mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev"];
-                };
-                "/@persist" = {
-                  mountpoint = "/persist";
-                  mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev" "noexec"];
-                };
-                "/@log" = {
-                  mountpoint = "/var/log";
-                  mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev" "noexec"];
+              type = "luks";
+              name = "crypt";
+              passwordFile = "/tmp/disk.key";
+              settings.allowDiscards = true;
+              content = {
+                type = "btrfs";
+                extraArgs = ["-f"];
+                subvolumes = {
+                  "/@nix" = {
+                    mountpoint = "/nix";
+                    mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev"];
+                  };
+                  "/@persist" = {
+                    mountpoint = "/persist";
+                    mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev" "noexec"];
+                  };
+                  "/@log" = {
+                    mountpoint = "/var/log";
+                    mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev" "noexec"];
+                  };
                 };
               };
             };
