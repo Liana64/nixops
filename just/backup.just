@@ -1,7 +1,10 @@
-# [{source, t, size}] → newest per source
-table := '''
+jqlib := '''
   def age: now - . | if . < 172800 then "\(. / 3600 | floor)h" else "\(. / 86400 | floor)d" end;
   def size: [., "B", "K", "M", "G", "T"] | until(.[0] < 1000 or length == 2; [.[0] / 1000] + .[2:]) | "\(.[0] * 10 | floor / 10)\(.[1])";
+'''
+
+# [{source, t, size}] → newest per source
+table := jqlib + '''
   map(select(.source | contains($f))) | group_by(.source) | map(max_by(.t) + {kept: length}) | .[]
   | [.source, (.t | strflocaltime("%F %H:%M")), (.t | age), (.size | size), .kept] | join("|")
 '''

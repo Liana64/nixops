@@ -33,7 +33,21 @@ build host='': (_nh "build" host)
 
 # Build and switch, local or remote
 [group('deploy')]
-switch host='': _lock-check (_nh "switch" host)
+switch host='': _lock-check (_nh "build" host) (_silence host "10m" "switch") (_nh "switch" host)
+
+# Silence host's alerts, then reboot it
+[group('deploy')]
+reboot host: (_silence host "15m" "reboot")
+    ssh -t {{ user }}@{{ host }}.{{ mgmt }} sudo systemctl reboot
+
+_silence host dur comment:
+    #!/usr/bin/env sh
+    [ -n "{{ host }}" ] || exit 0
+    for m in host node; do
+        {{ kube }} -n observability exec sts/alertmanager-kube-prometheus-stack-alertmanager -c alertmanager -- \
+            amtool --alertmanager.url=http://localhost:9093 silence add -d {{ dur }} -a frame -c {{ comment }} "$m={{ host }}" >/dev/null \
+            || echo "alertmanager silence failed for $m={{ host }}, continuing" >&2
+    done
 
 # Build host's system and disko script on m1, pushing both to the cache
 [group('deploy')]
@@ -47,7 +61,7 @@ prebuild host:
 # Wipe and install host with the cwd included as --extra-files
 [confirm("wipe + install now?")]
 [group('deploy')]
-install host ip *args: _lock-check (prebuild host)
+install host ip *args: _lock-check (prebuild host) (_silence host "1h" "install")
     #!/usr/bin/env sh
     set -eu
     d={{ invocation_directory() }}
