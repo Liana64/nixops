@@ -15,6 +15,8 @@ in {
     ./network.nix
     ./ntfy.nix
     ./tripwire.nix
+    ./unlock.nix
+    ./watchdog.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";
@@ -129,7 +131,7 @@ in {
   };
 
   users.users.${user.name} = {
-    uid = user.uid;
+    inherit (user) uid;
     openssh.authorizedKeys.keys = inputs.self.keys.${user.name};
   };
 

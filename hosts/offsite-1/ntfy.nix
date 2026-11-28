@@ -19,7 +19,7 @@ in {
       web-root = "disable";
       enable-signup = false;
       auth-default-access = "deny-all";
-      auth-access = ["*:${config.networking.hostName}:wo"];
+      auth-access = ["*:${config.networking.hostName}:wo" "*:watchdog:rw"];
     };
   };
 

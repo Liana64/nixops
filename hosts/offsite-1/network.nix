@@ -5,7 +5,7 @@
   ...
 }: let
   inherit (inputs.self.network) offsite cluster;
-  keys = inputs.self.keys.wireguard;
+  keys = inputs.self.keys.wireguard.offsite;
   wan = "en*";
 
   peers = {
@@ -39,7 +39,7 @@ in {
             iifname "${wan}" udp dport ${toString offsite.port} accept
             iifname "wg0" meta l4proto { icmp, ipv6-icmp } accept
             iifname "wg0" ip saddr { ${lib.concatStringsSep ", " admins} } tcp dport { 22, 2222, 3000 } accept
-            iifname "wg0" ip saddr { ${lib.concatStringsSep ", " subscribers} } tcp dport 2586 accept
+            iifname "wg0" ip saddr { ${lib.concatStringsSep ", " (subscribers ++ cluster.nodes)} } tcp dport 2586 accept
             limit rate 10/minute log prefix "nft-in-drop: " level warn
           }
 
