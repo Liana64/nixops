@@ -1,4 +1,4 @@
-_nh verb host:
+_nh verb host local:
     #!/usr/bin/env sh
     set -e
     h={{ host }}
@@ -6,10 +6,10 @@ _nh verb host:
     read -r sys cache <<EOF
     $(nix eval --raw "{{ nixops_path }}#nixosConfigurations.${h:-$(hostname)}.config" --apply 'c: "${c.nixpkgs.hostPlatform.system} ${toString c.nix.settings.extra-substituters}"')
     EOF
-    [ "$sys" = x86_64-linux ] && b={{ m1 }}
+    [ "$sys" = x86_64-linux ] && [ -z "{{ local }}" ] && b={{ m1 }}
     [ -z "$h" ] && [ -n "$b" ] && ! curl -sfm 2 -o /dev/null "$cache/nix-cache-info" && b= && echo "nix-cache unreachable, building locally" >&2
     set -- {{ nixops_path }} --diff always
-    [ -n "$h" ] && set -- "$@" -H "$h" --target-host "{{ user }}@$h.{{ mgmt }}" && b=${b:-{{ user }}@$h.{{ mgmt }}}
+    [ -n "$h" ] && set -- "$@" -H "$h" --target-host "{{ user }}@$h.{{ mgmt }}" && [ -z "{{ local }}" ] && b=${b:-{{ user }}@$h.{{ mgmt }}}
     [ -n "$b" ] && set -- "$@" --build-host "$b" --use-substitutes
     set -- nh os {{ verb }} "$@"
     command -v rebuild-track >/dev/null && set -- rebuild-track "${h:-$(hostname)} {{ verb }}" "$@"
@@ -27,13 +27,15 @@ _lock-check:
     echo "${red}flake.lock has unreviewed changes: review, then git add flake.lock${off}" >&2
     exit 1
 
-# Build and diff, local or remote
+# Build and diff, local or remote; --local builds on this machine
+[arg("local", long, value="1")]
 [group('deploy')]
-build host='': (_nh "build" host)
+build host='' local='': (_nh "build" host local)
 
-# Build and switch, local or remote
+# Build and switch, local or remote; --local builds on this machine
+[arg("local", long, value="1")]
 [group('deploy')]
-switch host='': _lock-check (_nh "build" host) (_silence host "10m" "switch") (_nh "switch" host)
+switch host='' local='': _lock-check (_nh "build" host local) (_silence host "10m" "switch") (_nh "switch" host local)
 
 # Silence host's alerts, then reboot it
 [group('deploy')]
