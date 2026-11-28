@@ -16,7 +16,9 @@
   nss,
   pipewire,
   systemdLibs,
-  xorg,
+  libxcomposite,
+  libxdamage,
+  libxrandr,
 }: let
   pname = "fluxer";
   version = "2026.1108.50402";
@@ -34,7 +36,7 @@ in
     };
 
     nativeBuildInputs = [autoPatchelfHook];
-    buildInputs = [alsa-lib at-spi2-atk cups gtk3 libgbm libxkbcommon nss pipewire xorg.libXcomposite xorg.libXdamage xorg.libXrandr];
+    buildInputs = [alsa-lib at-spi2-atk cups gtk3 libgbm libxkbcommon nss pipewire libxcomposite libxdamage libxrandr];
     runtimeDependencies = map lib.getLib [libGL libnotify libpulseaudio systemdLibs];
 
     installPhase = ''
