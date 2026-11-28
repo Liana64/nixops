@@ -13,10 +13,14 @@
     systemd.services.flake-update = {
       wants = ["network-online.target"];
       after = ["network-online.target"];
+      startLimitBurst = 5;
+      startLimitIntervalSec = 10800;
       serviceConfig =
         hardening.sealed
         // {
           Type = "oneshot";
+          Restart = "on-failure";
+          RestartSec = "30min";
           User = user.name;
           PrivateNetwork = false;
           RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6"];
