@@ -60,7 +60,7 @@ in {
     capSysAdmin = true;
   };
 
-  networking.interfaces.enp10s0.wakeOnLan.enable = true;
+  networking.interfaces.enp7s0.wakeOnLan.enable = true;
 
   networking.firewall.extraInputRules = ''
     ip saddr { ${peers} } tcp dport { ${port (-5)}, ${port 0}, ${port 21} } accept
