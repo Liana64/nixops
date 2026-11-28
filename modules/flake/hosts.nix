@@ -58,7 +58,7 @@
 
   base = ["hardwareTools" "nixCache" "nixDaemon" "secrets" "sshd" "time" "users"];
   hardened = base ++ ["hardening" "journald" "noDefaults" "noexec" "storeVerify"];
-  server = hardened ++ ["motd"];
+  server = hardened ++ ["motd" "usbNotify"];
   serverOnly = ["hypervisor" "zfsRollback"];
   workstation =
     hardened
@@ -105,7 +105,7 @@
     catbox = {
       system = "x86_64-linux";
       channel = inputs.nixpkgs-unstable;
-      aspects = base ++ ["audio" "files" "motd" "networking" "noDefaults"];
+      aspects = base ++ ["audio" "files" "motd" "networking" "noDefaults" "usbNotify"];
       home = false;
     };
     m1 = {
