@@ -46,7 +46,7 @@ in {
     hardware.framework.enableKmod = true;
     services.fprintd.enable = true;
 
-    security.pam.services = lib.genAttrs ["swaylock" "greetd" "login"] passwordFirst // {sudo = fingerFirst "sudo";};
+    security.pam.services = lib.genAttrs ["swaylock" "greetd" "login"] passwordFirst // lib.genAttrs ["sudo" "sudo-i"] fingerFirst;
 
     hardware.fw-fanctrl = {
       enable = true;

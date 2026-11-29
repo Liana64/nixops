@@ -44,21 +44,9 @@ _: {
       enable = true;
     };
 
-    security.pam = {
-      services = {
-        swaylock.u2fAuth = false;
-        sudo.u2fAuth = false;
-        login.u2fAuth = false;
-        greetd.enableGnomeKeyring = true;
-        sway.enableGnomeKeyring = true;
-      };
-
-      u2f = {
-        enable = true;
-        settings = {
-          cue = true; # Prompt when waiting for touch
-        };
-      };
+    security.pam.services = {
+      greetd.enableGnomeKeyring = true;
+      sway.enableGnomeKeyring = true;
     };
   };
 }
