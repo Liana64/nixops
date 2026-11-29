@@ -15,7 +15,7 @@
                 type = "filesystem";
                 format = "vfat";
                 mountpoint = "/boot/firmware";
-                mountOptions = ["noatime" "umask=0077"];
+                mountOptions = ["noatime" "umask=0077" "nosuid" "nodev" "noexec"];
               };
             };
             boot = {
