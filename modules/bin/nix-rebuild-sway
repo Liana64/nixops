@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @desc: frame switch in a scratchpad kitty, surfaced on prompt or failure; tracked via rebuild-track under this pid
+# @desc: frame switch --local in a scratchpad kitty, surfaced on prompt or failure; tracked via rebuild-track under this pid
 set -u
 
 if [ "${1:-}" != --run ]; then
@@ -31,7 +31,7 @@ trap 'rm -f "$s".*; signal 9' EXIT
 ) &
 watch=$!
 
-frame switch ${host:+"$host"}
+frame switch --local ${host:+"$host"}
 rc=$?
 kill "$watch" 2>/dev/null
 
