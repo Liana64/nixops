@@ -1,7 +1,8 @@
 VELES_ROOT="${VELES_ROOT:-${NIX_HOUSING_REAL_HOME:-$HOME}/houses/shared/veles}"
 WORK_ROOT="${VELES_WORK_ROOT:-$HOME/work}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/veles"
-readonly VELES_ROOT WORK_ROOT STATE
+PATCH_RE='^[0-9]{8}-[0-9]{6}-[0-9a-f]+\.patch$'
+readonly VELES_ROOT WORK_ROOT STATE PATCH_RE
 shopt -s nullglob
 
 usage() {
@@ -13,11 +14,13 @@ veles — transmit change sets between nix houses using patches
   veles update           merge the latest init into the current work dir
   veles deliver          emit a patch of all work dir changes since its init
   veles apply [patch]    apply a patch (default: newest for this repo)
+    -f, --finished       delete the patch and older ones once applied cleanly
   veles stage            copy each project's newest unhandled patch into host state
   veles accept           apply every staged patch into its init repo
   veles deny             mark every staged patch handled without applying
   veles list             show inits and patches
   veles prune [days]     drop patches older than days (14) and all but latest inits
+    -a, --all            drop every patch regardless of age
 EOF
 }
 
@@ -149,7 +152,15 @@ cmd_deliver() {
 }
 
 cmd_apply() {
-  local patch=${1:-} name snapshot rev patches
+  local patch='' finished='' arg name snapshot rev patches p old base
+  for arg; do
+    case $arg in
+      -f | --finished) finished=1 ;;
+      -*) die "unknown apply flag: $arg" ;;
+      *) [ -z "$patch" ] || die "apply takes one patch"; patch=$arg ;;
+    esac
+  done
+  case $patch in '' | /*) ;; *) [ ! -e "$patch" ] || patch=$PWD/$patch ;; esac
   enter_top
   name=$(basename "$PWD")
   if [ -z "$patch" ]; then
@@ -174,6 +185,19 @@ cmd_apply() {
   git apply --stat --summary "$snapshot"
   git apply --3way "$snapshot"
   printf 'applied, uncommitted — review with git status && git diff HEAD\n'
+  [ -n "$finished" ] || return 0
+  [ "$(sha256sum <"$snapshot")" = "$(sha256sum <"$patch")" ] || die "patch changed during apply, kept $patch"
+  rm -f -- "$patch"
+  printf 'removed %s\n' "$patch"
+  p=${patch##*/}
+  [[ $p =~ $PATCH_RE ]] && real_sub patches "$name" || return 0
+  base=$(cd -P -- "$VELES_ROOT" && pwd -P)
+  cd -P -- "$VELES_ROOT/patches/$name" && [ "$(pwd -P)" = "$base/patches/$name" ] || return 0
+  for old in *.patch; do
+    [[ $old < $p && $old =~ $PATCH_RE ]] || continue
+    rm -f -- "$old"
+    printf 'removed %s\n' "$PWD/$old"
+  done
 }
 
 newest_patch() {
@@ -182,7 +206,7 @@ newest_patch() {
   ps=("$dir"/*.patch)
   for ((i = ${#ps[@]} - 1; i >= 0; i--)); do
     p=${ps[i]##*/}
-    [[ $p =~ ^[0-9]{8}-[0-9]{6}-[0-9a-f]+\.patch$ && -f ${ps[i]} && ! -L ${ps[i]} ]] && { printf '%s\n' "$p"; return; }
+    [[ $p =~ $PATCH_RE && -f ${ps[i]} && ! -L ${ps[i]} ]] && { printf '%s\n' "$p"; return; }
   done
   return 1
 }
@@ -200,7 +224,7 @@ cmd_stage() {
   for origin in "$STATE/origins"/*; do
     name=${origin##*/}
     check_name "$name"
-    p=$(newest_patch "$name") || continue
+    p=$(newest_patch "$name") || { rm -f "$STATE/staged/$name"@[0-9]*.patch "$STATE/failed/$name"; continue; }
     handled=$(cat "$STATE/handled/$name" 2>/dev/null) || handled=
     f="$STATE/staged/$name@$p"
     if [[ ! $p > $handled ]]; then
@@ -274,12 +298,21 @@ cmd_list() {
 }
 
 cmd_prune() {
-  local days=${1:-14} dir latest base
-  case $days in '' | *[!0-9]*) die "days must be a number: $days" ;; esac
+  local days='' all='' age=() arg dir latest base
+  for arg; do
+    case $arg in
+      -a | --all) all=1 ;;
+      -*) die "unknown prune flag: $arg" ;;
+      '' | *[!0-9]*) die "days must be a number: $arg" ;;
+      *) days=$arg ;;
+    esac
+  done
+  [ -z "$all" ] || [ -z "$days" ] || die "--all takes no days"
+  [ -n "$all" ] || age=(-mtime "+${days:-14}")
   [ -d "$VELES_ROOT" ] && [ ! -L "$VELES_ROOT" ] || die "invalid veles root: $VELES_ROOT"
   base=$(cd -P -- "$VELES_ROOT" && pwd -P)
   if real_sub patches; then
-    find "$VELES_ROOT/patches" -type f -name '*.patch' -mtime "+$days" -delete 2>/dev/null || true
+    find "$VELES_ROOT/patches" -type f -name '*.patch' "${age[@]}" -delete 2>/dev/null || true
   fi
   if real_sub inits; then
     for dir in "$VELES_ROOT/inits"/*; do
@@ -302,12 +335,12 @@ main() {
     receive) [ $# -eq 2 ] || { usage >&2; exit 1; }; cmd_receive "$2" ;;
     update) cmd_update ;;
     deliver) cmd_deliver ;;
-    apply) [ $# -le 2 ] || { usage >&2; exit 1; }; cmd_apply "${2:-}" ;;
+    apply) shift; cmd_apply "$@" ;;
     stage) cmd_stage ;;
     accept) cmd_accept ;;
     deny) cmd_deny ;;
     list) cmd_list ;;
-    prune) cmd_prune "${2:-}" ;;
+    prune) shift; cmd_prune "$@" ;;
     -h | --help) usage ;;
     *) usage >&2; exit 1 ;;
   esac
