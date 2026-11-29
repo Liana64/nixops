@@ -23,16 +23,23 @@
     };
   webapp = name: icon: url: tile name icon "plasma-bigscreen-webapp --name ${name} ${url}";
   steamosctl = "${pkgs.jovianPackages.steamos-manager}/bin/steamosctl";
+  gaming = "${pkgs.systemd}/bin/systemctl --user -q is-active gamescope-session.service";
   sessionToggle = pkgs.writeShellScript "session-toggle" ''
-    if ${pkgs.systemd}/bin/systemctl --user -q is-active gamescope-session.service
+    if ${gaming}
     then exec ${steamosctl} switch-to-desktop-mode
     else exec ${steamosctl} switch-to-game-mode
     fi
   '';
   shortcut = name: "${pkgs.systemd}/bin/busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component invokeShortcut s '${name}'";
+  menu = pkgs.writeShellScript "menu" ''
+    if ${gaming}
+    then exec ${pkgs.systemd}/bin/systemctl start steam-menu.service
+    else exec ${shortcut "Toggle Bigscreen Home Overlay"}
+    fi
+  '';
   flircKeys = pkgs.writeText "flirc-keys.conf" ''
     KEY_PROG1 1 ${sessionToggle}
-    KEY_PROG2 1 ${shortcut "Toggle Bigscreen Home Overlay"}
+    KEY_PROG2 1 ${menu}
     KEY_PROG3 1 ${shortcut "Toggle Bigscreen Settings"}
   '';
   flirc = ''ATTRS{idVendor}=="20a0", ATTRS{idProduct}=="0006"'';
@@ -68,6 +75,17 @@ in {
     })
   ];
   programs.kde-pim.enable = false;
+  programs.ydotool.enable = true;
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "steam-menu.service" &&
+          action.lookup("verb") == "start" &&
+          subject.user == "home") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 
   services = {
     desktopManager.plasma6.enable = true;
@@ -142,6 +160,21 @@ in {
         allow_standby = false;
       }}"
     ];
+    services.steam-menu = {
+      description = "Press Ctrl+1 to open the Steam menu";
+      requires = ["ydotoold.service"];
+      after = ["ydotoold.service"];
+      environment.YDOTOOL_SOCKET = config.environment.variables.YDOTOOL_SOCKET;
+      serviceConfig =
+        hardening.airgapped
+        // {
+          Type = "oneshot";
+          DynamicUser = true;
+          SupplementaryGroups = [config.programs.ydotool.group];
+          ExecStart = "${pkgs.ydotool}/bin/ydotool key 29:1 2:1 2:0 29:0";
+          IPAddressDeny = "any";
+        };
+    };
     services.tv-wake = {
       description = "Wake the TV and switch it to catbox";
       wantedBy = ["multi-user.target" "suspend.target"];
