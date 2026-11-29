@@ -32,6 +32,17 @@ check_name() {
   esac
 }
 
+real_sub() {
+  local base p=$VELES_ROOT part
+  [ -d "$p" ] && [ ! -L "$p" ] || return 1
+  base=$(cd -P -- "$p" && pwd -P) || return 1
+  for part in "$@"; do
+    p="$p/$part"
+    [ -d "$p" ] && [ ! -L "$p" ] || return 1
+  done
+  [ "$(cd -P -- "$p" && pwd -P)" = "$base$(printf '/%s' "$@")" ]
+}
+
 latest_rev() {
   readlink "$VELES_ROOT/inits/$1/latest" || die "no init for $1"
 }
@@ -57,11 +68,15 @@ tree_of() {
 }
 
 cmd_init() {
-  local name rev dir stage origin
+  local name rev dir stage origin p
   enter_top
   name=$(basename "$PWD")
+  check_name "$name"
   rev=$(git rev-parse --short HEAD)
   dir="$VELES_ROOT/inits/$name"
+  for p in "$VELES_ROOT" "$VELES_ROOT/inits" "$dir" "$dir/$rev"; do
+    [ ! -L "$p" ] || die "refusing symlink: $p"
+  done
   git diff --quiet HEAD || printf 'veles: uncommitted changes are not included\n' >&2
   if [ ! -d "$dir/$rev" ]; then
     mkdir -p "$dir"
@@ -144,9 +159,12 @@ cmd_apply() {
   elif [ ! -f "$patch" ]; then
     patch="$VELES_ROOT/patches/$name/$patch"
   fi
-  [ -f "$patch" ] || die "no such patch: $patch"
+  [ -f "$patch" ] && [ ! -L "$patch" ] || die "no such regular patch: $patch"
   snapshot="$(git rev-parse --absolute-git-dir)/veles-apply.patch"
-  cp "$patch" "$snapshot"
+  if ! cp -P --remove-destination -- "$patch" "$snapshot" || [ -L "$snapshot" ] || [ ! -f "$snapshot" ]; then
+    rm -f -- "$snapshot"
+    die "refusing non-regular patch: $patch"
+  fi
   rev=$(basename "$patch" .patch)
   rev=${rev##*-}
   [ "$(git rev-parse --verify --quiet "$rev^{commit}")" = "$(git rev-parse HEAD)" ] \
@@ -160,7 +178,7 @@ cmd_apply() {
 
 newest_patch() {
   local dir="$VELES_ROOT/patches/$1" ps i p
-  [ -L "$dir" ] && return 1
+  real_sub patches "$1" || return 1
   ps=("$dir"/*.patch)
   for ((i = ${#ps[@]} - 1; i >= 0; i--)); do
     p=${ps[i]##*/}
@@ -175,10 +193,13 @@ staged_name() {
 }
 
 cmd_stage() {
-  local origin name p handled f
+  local origin name p handled f tmp base
+  [ -d "$VELES_ROOT" ] && [ ! -L "$VELES_ROOT" ] || return 0
+  base=$(cd -P -- "$VELES_ROOT" && pwd -P) || return 0
   mkdir -p "$STATE/staged"
   for origin in "$STATE/origins"/*; do
     name=${origin##*/}
+    check_name "$name"
     p=$(newest_patch "$name") || continue
     handled=$(cat "$STATE/handled/$name" 2>/dev/null) || handled=
     f="$STATE/staged/$name@$p"
@@ -188,8 +209,13 @@ cmd_stage() {
     fi
     if [ ! -f "$f" ]; then
       rm -f "$STATE/staged/$name"@[0-9]*.patch "$STATE/failed/$name"
-      cp "$VELES_ROOT/patches/$name/$p" "$f.part"
-      mv "$f.part" "$f"
+      tmp=$(mktemp -p "$STATE/staged" ".stage.XXXXXX")
+      if ! (cd -P -- "$VELES_ROOT/patches/$name" && [ "$(pwd -P)" = "$base/patches/$name" ] && cp -P --remove-destination -- "./$p" "$tmp") \
+        || [ -L "$tmp" ] || [ ! -f "$tmp" ]; then
+        rm -f -- "$tmp"
+        continue
+      fi
+      mv -f -T -- "$tmp" "$f"
     fi
     printf '%s\t%s\t%s\t%s\n' "$name" "$(cat "$origin")" "$f" "$(cat "$STATE/failed/$name" 2>/dev/null)"
   done
@@ -234,22 +260,39 @@ cmd_deny() {
 cmd_list() {
   local dir rev
   printf 'inits:\n'
-  for dir in "$VELES_ROOT/inits"/*/; do
-    rev=$(readlink "$dir/latest") || rev='?'
-    printf '  %s@%s\n' "$(basename "$dir")" "$rev"
-  done
+  if real_sub inits; then
+    for dir in "$VELES_ROOT/inits"/*; do
+      [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+      rev=$(readlink "$dir/latest") || rev='?'
+      printf '  %s@%s\n' "$(basename "$dir")" "$rev"
+    done
+  fi
   printf 'patches:\n'
-  find "$VELES_ROOT/patches" -name '*.patch' -printf '  %P\n' 2>/dev/null | sort
+  if real_sub patches; then
+    find "$VELES_ROOT/patches" -type f -name '*.patch' -printf '  %P\n' 2>/dev/null | sort
+  fi
 }
 
 cmd_prune() {
-  local days=${1:-14} dir latest
+  local days=${1:-14} dir latest base
   case $days in '' | *[!0-9]*) die "days must be a number: $days" ;; esac
-  find "$VELES_ROOT/patches" -name '*.patch' -mtime "+$days" -delete 2>/dev/null || true
-  for dir in "$VELES_ROOT/inits"/*/; do
-    latest=$(readlink "$dir/latest") || continue
-    find "$dir" -mindepth 1 -maxdepth 1 -type d ! -name "$latest" -exec rm -rf {} +
-  done
+  [ -d "$VELES_ROOT" ] && [ ! -L "$VELES_ROOT" ] || die "invalid veles root: $VELES_ROOT"
+  base=$(cd -P -- "$VELES_ROOT" && pwd -P)
+  if real_sub patches; then
+    find "$VELES_ROOT/patches" -type f -name '*.patch' -mtime "+$days" -delete 2>/dev/null || true
+  fi
+  if real_sub inits; then
+    for dir in "$VELES_ROOT/inits"/*; do
+      [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+      latest=$(readlink "$dir/latest") || continue
+      case $latest in '' | .* | */*) continue ;; esac
+      (
+        cd -P -- "$dir" || exit 1
+        [ "$(pwd -P)" = "$base/inits/${dir##*/}" ] || exit 1
+        find . -mindepth 1 -maxdepth 1 -type d ! -name "$latest" -exec rm -rf -- {} +
+      )
+    done
+  fi
   cmd_list
 }
 

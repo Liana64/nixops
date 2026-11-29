@@ -182,6 +182,13 @@
       text = ''
         ${cleanName}
 
+        dst=${lib.escapeShellArg drop}
+        mkdir -p -m 0700 -- "$dst"
+        if ! [ -d "$dst" ] || [ -L "$dst" ] || [ "$(cd -P -- "$dst" && pwd -P)" != "$dst" ]; then
+          notify-send -a ${lib.escapeShellArg name} "Not opened" "invalid staging dir"
+          exit 1
+        fi
+
         args=()
         for f; do
           real=$(realpath -e -- "$f") && [ -f "$real" ] || {
@@ -195,14 +202,21 @@
             case $base in "" | .*) base=document ;; esac
             stem=''${base%.*}
             ext=''${base:''${#stem}}
-            t=${lib.escapeShellArg drop}/$base
+            tmp=$(mktemp -p "$dst" .open.XXXXXX) || continue
+            if ! cp -P --remove-destination -- "$real" "$tmp" || [ -L "$tmp" ] || [ ! -f "$tmp" ]; then
+              rm -f -- "$tmp"
+              continue
+            fi
+            chmod 0600 -- "$tmp"
+            t=$dst/$base
             i=1
-            while [ -e "$t" ]; do
+            until mv --update=none-fail -T -- "$tmp" "$t" 2>/dev/null; do
               i=$((i + 1))
-              t=${lib.escapeShellArg drop}/"$stem ($i)$ext"
+              [ "$i" -le 999 ] || { rm -f -- "$tmp"; t=""; break; }
+              t="$dst/$stem ($i)$ext"
             done
-            cp -n -- "$real" "$t" || continue
-            notify-send -a ${lib.escapeShellArg name} "Copied to Shared drop" "$(basename -- "$t")"
+            [ -n "$t" ] || continue
+            notify-send -a ${lib.escapeShellArg name} "Copied to personal intake" "$(basename -- "$t")"
             args+=("$t")
             ;;
           esac
