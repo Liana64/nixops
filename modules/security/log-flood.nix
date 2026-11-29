@@ -31,14 +31,11 @@
         fi
       '';
       serviceConfig =
-        hardening.base
+        hardening.airgapped
         // {
           Type = "oneshot";
-          ProtectHome = true;
-          PrivateNetwork = true;
-          PrivateDevices = true;
-          RestrictAddressFamilies = "AF_UNIX";
-          SystemCallArchitectures = "native";
+          ReadWritePaths = ["/var/lib/audit-wall"];
+          UMask = "0022";
         };
     };
     systemd.timers.log-flood = {
