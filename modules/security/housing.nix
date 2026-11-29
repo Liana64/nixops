@@ -806,7 +806,7 @@ in {
           genericName = "Terminal";
           comment = "Login shell inside the ${name} house";
           icon = "kitty";
-          exec = "${lib.getExe pkgs.kitty} --class house-${name} ${h.runner}/bin/house-${name}";
+          exec = "${lib.getExe pkgs.kitty} --class house-${name} -o shell=${h.runner}/bin/house-${name}";
           categories = ["System" "TerminalEmulator"];
         })
       houses
