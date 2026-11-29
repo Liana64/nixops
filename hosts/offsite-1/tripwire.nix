@@ -19,16 +19,24 @@ in {
     after = ["ntfy-sh.service"];
     path = with pkgs; [curl gawk wireguard-tools];
     script = ''
+      cursor=$RUNTIME_DIRECTORY/cursor
+      cursor_new=$RUNTIME_DIRECTORY/cursor.new
+      if [ -f "$cursor" ]; then cp -- "$cursor" "$cursor_new"; else rm -f -- "$cursor_new"; fi
       alerts=$(
         cut -d: -f1 /etc/passwd | grep -vxF -f ${users} | sed 's/^/unknown user: /'
         awk -F: '$3 == 0 && $1 != "root" { print "uid 0: " $1 }' /etc/passwd
         wg show wg0 peers | grep -vxF -f ${peers} | sed 's/^/unknown wg peer: /'
-        journalctl -b -q -u sshd -o cat -g '^Accepted ' --cursor-file="$RUNTIME_DIRECTORY/cursor" | grep -vE '${login}' || true
+        journalctl -b -q -u sshd -o cat -g '^Accepted ' --cursor-file="$cursor_new" | grep -vE '${login}' || true
+        for f in /var/lib/audit-wall/alerts/*; do
+          [ -s "$f" ] && printf '%s: %s\n' "''${f##*/}" "$(cat "$f")"
+        done
       )
       last=$RUNTIME_DIRECTORY/last
-      [ -n "$alerts" ] && [ "$alerts" != "$(cat "$last" 2>/dev/null)" ] || exit 0
-      curl -fsS -H "Title: ${topic}" -H "Priority: urgent" -d "$alerts" http://${addr}:2586/${topic}
-      printf '%s' "$alerts" > "$last"
+      if [ -n "$alerts" ] && [ "$alerts" != "$(cat "$last" 2>/dev/null)" ]; then
+        curl -fsS -H "Title: ${topic}" -H "Priority: urgent" -d "$alerts" http://${addr}:2586/${topic} || exit 1
+        printf '%s' "$alerts" > "$last"
+      fi
+      [ -f "$cursor_new" ] && mv -f -- "$cursor_new" "$cursor" || true
     '';
     serviceConfig =
       hardening.confined
