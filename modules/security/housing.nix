@@ -622,7 +622,7 @@ in {
             aspects.veles
             {
               agentic.workspace = lib.mkForce agenticWork;
-              agentic.additionalDirectories = ["/nix/nixops"];
+              agentic.additionalDirectories = ["/nix/nixops" "${realProjects}/Software/docs"];
               agentic.antigravity.enable = true;
             }
           ];
@@ -632,7 +632,7 @@ in {
             connectTcpPorts = [443];
             bindTcpPorts = [0];
             roFiles = ["/var/secrets/eek/gateway-key"];
-            rwDirs = [drop velesDir "/nix/nixops"];
+            rwDirs = [drop velesDir "/nix/nixops" "${projects}/Software/docs"];
             # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary
             socketFiles = ["/nix/var/nix/daemon-socket/socket"];
           };
