@@ -67,7 +67,7 @@ zpool replace rpool <old-zfs-partition> /dev/disk/by-id/<new-disk>-part2
 
 # Rebuild
 mount /boot<number>
-nixos-rebuild boot --flake /nix/dotfiles#m1
+nixos-rebuild boot --flake .#m1
 ```
 
 **Replacing a failed spinning disk**
@@ -87,7 +87,7 @@ Boot to a nixos-anywhere USB and, from a remote machine:
 
 ```sh
  nix run github:nix-community/nixos-anywhere -- \
-    --flake /nix/dotfiles#m1 \
+    --flake .#m1 \
     --extra-files <dir for /var/lib/sops-nix/key.txt> \
     root@<ip>
 ```
@@ -115,7 +115,7 @@ restic-tank restore latest --path /tank/<some_tank> --target /tank/restore
 
 **Flake rebuilds**
 ```sh
-nixos-rebuild switch --flake /nix/dotfiles#m1 --target-host liana@IP --sudo --ask-sudo-password
+nixos-rebuild switch --flake .#m1 --target-host liana@IP --sudo --ask-sudo-password
 ```
 
 ## Hardware architecture
