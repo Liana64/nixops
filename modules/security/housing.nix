@@ -170,8 +170,8 @@ in {
       intake.houseOpen {
         name = "house-open";
         launch = "${h.runner}/bin/house-personal ${h.hm.homeManagerConfiguration.config.home.path}/bin/libreoffice";
-        dirs = map real personalDirs;
-        drop = real drop;
+        dirs = map real personalDirs ++ [personalIntake];
+        drop = personalIntake;
       };
 
     projects = "$NIX_HOUSING_REAL_HOME/Projects";
@@ -182,6 +182,7 @@ in {
     papers = "$NIX_HOUSING_REAL_HOME/Documents/Papers";
     velesDir = "$NIX_HOUSING_REAL_HOME/houses/shared/veles";
     houseDir = name: config.housing.houses.${name}.houseHomeDir;
+    personalIntake = "${houseDir "personal"}/intake";
     realProjects = "${config.home.homeDirectory}/Projects";
     agenticWork = "${houseDir "agentic"}/work";
     scratchHouses = ["agentic" "dev"];
@@ -553,10 +554,45 @@ in {
           landlock.socketFiles = ["$NIX_HOUSING_REAL_XDG_RUNTIME_DIR/${ephemeralSocket}"];
           execWrappers.ephemeralSession = lib.hm.dag.entryBetween ["namespacing"] ["dirSetup"] ''
             if ! ${pkgs.systemd}/bin/systemctl --user --quiet is-active ephemeral-socks.socket; then
-              ff="$NIX_HOUSING_HOUSE_HOME/.mozilla/firefox"
-              [ -d "$ff/ephemeral" ] && ${pkgs.findutils}/bin/find "$ff/ephemeral" -mindepth 1 -maxdepth 1 \
-                ! -type l ! -name chrome ! -name search.json.mozlz4 -exec ${pkgs.coreutils}/bin/rm -rf {} +
-              ${pkgs.coreutils}/bin/rm -rf "$ff/ephemeral/lock" "$ff/Crash Reports" "$ff/Pending Pings" "$ff/Profile Groups" "$NIX_HOUSING_HOUSE_HOME/.cache/mozilla"
+              clean_dir() {
+                local d=$1 p t
+                [ -d "$d" ] && [ ! -L "$d" ] || return 0
+                (
+                  cd -P -- "$d" || exit 0
+                  for p in ./* ./.[!.]* ./..?*; do
+                    [ -e "$p" ] || [ -L "$p" ] || continue
+                    case $p in ./chrome | ./search.json.mozlz4) continue ;; esac
+                    if [ -L "$p" ]; then
+                      t=$(${pkgs.coreutils}/bin/readlink -- "$p" || true)
+                      case $t in /nix/store/*) continue ;; esac
+                    fi
+                    ${pkgs.coreutils}/bin/rm -rf -- "$p"
+                  done
+                )
+              }
+              base=$(cd -P -- "$NIX_HOUSING_HOUSE_HOME" && pwd -P)
+              for d in "$base/.mozilla" "$base/.mozilla/firefox"; do
+                if [ -L "$d" ]; then ${pkgs.coreutils}/bin/rm -f -- "$d"; break; fi
+              done
+              ff="$base/.mozilla/firefox"
+              if [ -d "$ff" ] && [ ! -L "$ff" ]; then
+                if [ -L "$ff/ephemeral" ]; then
+                  ${pkgs.coreutils}/bin/rm -f -- "$ff/ephemeral"
+                elif [ -d "$ff/ephemeral" ]; then
+                  clean_dir "$ff/ephemeral"
+                  if [ -L "$ff/ephemeral/chrome" ]; then
+                    ${pkgs.coreutils}/bin/rm -f -- "$ff/ephemeral/chrome"
+                  elif [ -d "$ff/ephemeral/chrome" ]; then
+                    clean_dir "$ff/ephemeral/chrome"
+                  fi
+                fi
+                (cd -P -- "$ff" && ${pkgs.coreutils}/bin/rm -rf -- "./Crash Reports" "./Pending Pings" "./Profile Groups")
+              fi
+              if [ -L "$base/.cache" ]; then
+                ${pkgs.coreutils}/bin/rm -f -- "$base/.cache"
+              elif [ -d "$base/.cache" ]; then
+                (cd -P -- "$base/.cache" && ${pkgs.coreutils}/bin/rm -rf -- ./mozilla)
+              fi
             fi
             [ -S "$XDG_RUNTIME_DIR/systemd/private" ] || exec "$@"
             exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect \
@@ -795,6 +831,7 @@ in {
         "d %h/houses/shared/veles 0700 - - -"
         "d %h/Documents/Papers 0700 - - -"
         "d %t/${intake.pdfStage} 0700 - - -"
+        "d ${personalIntake} 0700 - - -"
         "d ${agenticWork} 0700 - - -"
       ]
       ++ map (h: "d ${houseDir h}/scratch 0700 - - 7d") scratchHouses
