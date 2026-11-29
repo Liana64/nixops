@@ -56,7 +56,7 @@
     ]
     config.flake.modules.homeManager;
 
-  base = ["hardwareTools" "nixCache" "nixDaemon" "secrets" "sshd" "time" "users"];
+  base = ["hardwareTools" "nixCache" "nixDaemon" "secrets" "sshd" "sudo" "time" "users"];
   hardened = base ++ ["hardening" "journald" "noDefaults" "noexec" "storeVerify"];
   server = hardened ++ ["motd" "usbNotify"];
   serverOnly = ["hypervisor" "zfsRollback"];
@@ -83,7 +83,6 @@
       "nushell"
       "packages"
       "ssd"
-      "sudo"
       "theme"
       "usbguard"
       "virtualization"
@@ -130,7 +129,7 @@
     };
     offsite-1 = {
       system = "aarch64-linux";
-      aspects = server ++ ["auditd" "impermanence" "sudo"];
+      aspects = server ++ ["auditd" "impermanence"];
       home = false;
     };
     oob = {
