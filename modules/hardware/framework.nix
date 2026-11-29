@@ -105,6 +105,9 @@ in {
       "udev.log_level=3"
       "rd.systemd.show_status=auto"
       "video=eDP-1:1920x1200"
+      "efi=disable_early_pci_dma"
+      "iommu.strict=1"
+      "amd_iommu=force_isolation"
     ];
 
     services.keyd = {
