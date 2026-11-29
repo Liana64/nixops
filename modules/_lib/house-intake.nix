@@ -41,7 +41,7 @@
       promote() {
         local f=$1 dst=$2 name base ext t tmp i=1
         name=$(clean "''${f#./}")
-        [ -n "$name" ] || name=unnamed
+        case $name in "" | .*) name=unnamed ;; esac
         base=''${name%.*}
         ext=''${name:''${#base}}
         [ -n "$base" ] || { base=$name; ext=; }
@@ -183,11 +183,12 @@
         ${cleanName}
 
         dst=${lib.escapeShellArg drop}
-        mkdir -p -m 0700 -- "$dst"
+        mkdir -p -- "$dst"
         if ! [ -d "$dst" ] || [ -L "$dst" ] || [ "$(cd -P -- "$dst" && pwd -P)" != "$dst" ]; then
           notify-send -a ${lib.escapeShellArg name} "Not opened" "invalid staging dir"
           exit 1
         fi
+        chmod 0700 -- "$dst"
 
         args=()
         for f; do

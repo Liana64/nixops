@@ -253,6 +253,11 @@ in {
     ephemeralSocket = "ephemeral-socks.sock";
     caldav = "calendar.milberry.org";
     caldavSocket = "tasks-caldav.sock";
+    privateShm = lib.hm.dag.entryBetween ["namespacingDrop"] ["namespacing"] ''
+      set -eu
+      ${pkgs.util-linux}/bin/mount -t tmpfs -o mode=1777,nosuid,nodev,noexec,size=512m tmpfs /dev/shm
+      exec "$@"
+    '';
   in {
     imports = [
       inputs.nix-housing.homeManagerModules.default
@@ -427,15 +432,18 @@ in {
             rwDirs = personalDirs ++ ["/dev/shm" "/tmp"];
           };
           # libreoffice binds its instance pipe in a hard-coded /tmp; give the house its own
-          execWrappers.privateTmp = lib.hm.dag.entryBetween ["namespacingDrop"] ["namespacing"] ''
-            set -eu
-            exec 3<"$NIX_HOUSING_HOUSE_TMPDIR"
-            ${pkgs.util-linux}/bin/mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
-            ${pkgs.coreutils}/bin/mkdir -p "$NIX_HOUSING_HOUSE_TMPDIR"
-            ${pkgs.util-linux}/bin/mount --bind /proc/self/fd/3 "$NIX_HOUSING_HOUSE_TMPDIR"
-            exec 3<&-
-            exec "$@"
-          '';
+          execWrappers = {
+            inherit privateShm;
+            privateTmp = lib.hm.dag.entryBetween ["namespacingDrop"] ["namespacing"] ''
+              set -eu
+              exec 3<"$NIX_HOUSING_HOUSE_TMPDIR"
+              ${pkgs.util-linux}/bin/mount -t tmpfs -o mode=1777,nosuid,nodev,noexec,size=1g tmpfs /tmp
+              ${pkgs.coreutils}/bin/mkdir -p "$NIX_HOUSING_HOUSE_TMPDIR"
+              ${pkgs.util-linux}/bin/mount --bind /proc/self/fd/3 "$NIX_HOUSING_HOUSE_TMPDIR"
+              exec 3<&-
+              exec "$@"
+            '';
+          };
         };
       };
 
@@ -456,6 +464,7 @@ in {
             connectTcpPorts = [443];
             rwDirs = ["/dev/shm"];
           };
+          execWrappers.privateShm = privateShm;
         };
       };
 
@@ -501,7 +510,7 @@ in {
               (lib.toInt (lib.last (lib.splitString ":" config.services.syncthing.guiAddress)))
               config.d2.watchPort
             ];
-          landlock.deviceFiles = map (n: "/dev/hidraw${toString n}") (lib.range 0 15) ++ video;
+          landlock.deviceFiles = hidraw "yubikey" ++ video;
         };
       };
 
@@ -776,6 +785,7 @@ in {
             deviceFiles = hidraw "vial";
             rwDirs = ["/dev/shm"];
           };
+          execWrappers.privateShm = privateShm;
         };
       };
 
