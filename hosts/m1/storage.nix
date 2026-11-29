@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  hardening,
   inputs,
   ...
 }: let
@@ -333,6 +334,54 @@ in {
         IPAddressDeny = "any";
       };
       script = lib.concatStrings (lib.mapAttrsToList ensure datasets);
+    };
+    services.media-folder-metrics = {
+      requires = ["zfs-datasets.service"];
+      after = ["zfs-datasets.service"];
+      path = [pkgs.coreutils];
+      serviceConfig =
+        hardening.airgapped
+        // {
+          Type = "oneshot";
+          Nice = 19;
+          IOSchedulingClass = "idle";
+          TemporaryFileSystem = ["/tank:ro"];
+          BindReadOnlyPaths = ["/tank/cluster/media"];
+          ReadWritePaths = ["/var/lib/zfs-metrics"];
+          CapabilityBoundingSet = "CAP_DAC_READ_SEARCH";
+          UMask = "0022";
+          MemoryMax = "128M";
+          TasksMax = 8;
+          TimeoutStartSec = "15min";
+        };
+      script = ''
+        set -euo pipefail
+        shopt -s nullglob
+        root=/tank/cluster/media
+        d=/var/lib/zfs-metrics
+        {
+          echo "# HELP media_folder_used_bytes Disk space allocated per top-level folder in /tank/cluster/media."
+          echo "# TYPE media_folder_used_bytes gauge"
+          for dir in "$root"/*/; do
+            name=''${dir%/}
+            [ -L "$name" ] && continue
+            name=''${name##*/}
+            bytes=$(du -sB1 -- "$dir" 2>/dev/null | cut -f1 || true)
+            [[ $bytes =~ ^[0-9]+$ ]] || continue
+            esc=''${name//\\/\\\\}
+            esc=''${esc//\"/\\\"}
+            printf 'media_folder_used_bytes{folder="%s"} %s\n' "$esc" "$bytes"
+          done
+        } >"$d/media-folders.prom.tmp"
+        mv "$d/media-folders.prom.tmp" "$d/media-folders.prom"
+      '';
+    };
+    timers.media-folder-metrics = {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnBootSec = "5min";
+        OnUnitActiveSec = "1h";
+      };
     };
   };
 }
