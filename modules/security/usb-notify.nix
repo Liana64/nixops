@@ -1,4 +1,4 @@
-# @desc: ntfy alert on USB device hotplug (coldplug skipped via SYNTH_UUID)
+# @desc: ntfy alert on USB device hotplug (coldplug and boot-time enumeration skipped)
 {...}: {
   flake.modules.nixos.usbNotify = {
     config,
@@ -13,9 +13,12 @@
     '';
 
     systemd.services."usb-notify@" = {
+      wants = ["network-online.target"];
+      after = ["network-online.target"];
       path = [pkgs.curl];
       scriptArgs = "%i";
       script = ''
+        [ "$(systemctl is-system-running)" = starting ] && exit 0
         dev=$1
         attr() { cat "/sys/bus/usb/devices/$dev/$1" 2>/dev/null; }
         curl -fsS -m 10 --retry 5 --retry-all-errors -K "$CREDENTIALS_DIRECTORY/ntfy" \
