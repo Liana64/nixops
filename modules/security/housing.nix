@@ -186,7 +186,7 @@ in {
     agenticWork = "${houseDir "agentic"}/work";
     scratchHouses = ["agentic" "dev"];
     scratchTree = {config, ...}: {
-      agentic.permissions.additionalDirectories = ["${config.home.homeDirectory}/scratch"];
+      agentic.additionalDirectories = ["${config.home.homeDirectory}/scratch"];
     };
     projectsTree = {config, ...}: {
       home.file.Projects.source = config.lib.file.mkOutOfStoreSymlink realProjects;
@@ -576,7 +576,8 @@ in {
             aspects.veles
             {
               agentic.workspace = lib.mkForce agenticWork;
-              agentic.permissions.additionalDirectories = ["/nix/nixops"];
+              agentic.additionalDirectories = ["/nix/nixops"];
+              agentic.antigravity.enable = true;
             }
           ];
         capabilities = {

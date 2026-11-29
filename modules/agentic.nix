@@ -1,4 +1,4 @@
-# @desc: Claude Code harness — the agentic flake wired into this config
+# @desc: Agent harnesses (Claude Code, Antigravity) — the agentic flake wired into this config
 {inputs, ...}: {
   flake.modules.homeManager.agentic = {
     lib,
@@ -16,12 +16,13 @@
         ]) ["build" "check" "clippy" "fmt" "test"])
       ["" ". "];
   in {
-    imports = [inputs.agentic.homeModules.agentic];
+    imports = [inputs.agentic.homeModules.default];
 
-    agentic = {
+    agentic.workspace = flakePath;
+    agentic.antigravity.package = nixpkgs-unstable.antigravity-cli;
+    agentic.claude = {
       enable = true;
       package = nixpkgs-unstable.claude-code;
-      workspace = flakePath;
       # host tooling the base list cannot know about; nix develop -c pins only cargo
       permissions.allow =
         [
