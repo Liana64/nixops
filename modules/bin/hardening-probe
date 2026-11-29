@@ -29,8 +29,8 @@
 
 # shellcheck disable=SC2329  # probe/live_probe dispatch via $probe_fn, cleanup via trap
 usage() {
-  echo 'usage: hardening-probe [--system] <base|launch|confined|airgapped|--from-flake=unit> [-p Prop=val]... [--daemon[=secs]] [--count[=pct]] [--sweep] -- <command...>' >&2
-  echo '       hardening-probe [--system] --live <unit> <base|launch|confined|airgapped|--from-flake> [-p Prop=val]... [--soak[=secs]] [--sweep]' >&2
+  echo 'usage: hardening-probe [--system] <base|launch|confined|zfs|airgapped|sealed|--from-flake=unit> [-p Prop=val]... [--daemon[=secs]] [--count[=pct]] [--sweep] -- <command...>' >&2
+  echo '       hardening-probe [--system] --live <unit> <base|launch|confined|zfs|airgapped|sealed|--from-flake> [-p Prop=val]... [--soak[=secs]] [--sweep]' >&2
   exit 2
 }
 
@@ -80,7 +80,9 @@ case "${1:-}" in
   base) props=${HARDENING_BASE:?not set — run the wrapped binary} ;;
   launch) props=${HARDENING_LAUNCH:?not set — run the wrapped binary} ;;
   confined) props=${HARDENING_CONFINED:?not set — run the wrapped binary} ;;
+  zfs) props=${HARDENING_ZFS:?not set — run the wrapped binary} ;;
   airgapped) props=${HARDENING_AIRGAPPED:?not set — run the wrapped binary} ;;
+  sealed) props=${HARDENING_SEALED:?not set — run the wrapped binary} ;;
   --from-flake | --from-flake=*)
     ff_unit=${1#--from-flake}
     ff_unit=${ff_unit#=}

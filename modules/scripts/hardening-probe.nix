@@ -15,7 +15,9 @@
           HARDENING_BASE = toProps hardening.base;
           HARDENING_LAUNCH = toProps hardening.launch;
           HARDENING_CONFINED = toProps hardening.confined;
+          HARDENING_ZFS = toProps hardening.zfs;
           HARDENING_AIRGAPPED = toProps hardening.airgapped;
+          HARDENING_SEALED = toProps hardening.sealed;
         };
       })
     ];
