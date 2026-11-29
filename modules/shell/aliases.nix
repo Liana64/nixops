@@ -61,7 +61,12 @@
       opusm = "claude --model opus --effort medium";
       fable = "claude --model fable";
       fablex = "claude --model fable --effort xhigh";
-      resume = "claude --resume";
+      neon = "agy --model gemini-4-neon";
+      neonm = "agy --model gemini-4-neon --effort medium";
+      carbon = "agy --model gemini-4-carbon";
+      carbonm = "agy --model gemini-4-carbon --effort medium";
+      argon = "agy --model gemini-4-argon";
+      argonm = "agy --model gemini-4-argon --effort medium";
       cont = "claude --continue";
     };
 
@@ -138,7 +143,13 @@
       }
     '';
 
-    shellFns = randomFn + statusFn;
+    resumeFn = ''
+      resume() {
+        if [ "$1" = -a ]; then shift; agy -i /resume "$@"; else claude --resume "$@"; fi
+      }
+    '';
+
+    shellFns = randomFn + statusFn + resumeFn;
 
     nuShadowedBuiltins = ["ls" "du"];
     nuZshBound = ["j" "ops"];
@@ -152,6 +163,7 @@
       // {
         l = "ls";
         ll = "ls -l";
+        resume = "claude --resume";
       };
 
     helpText = lib.concatStringsSep "\\n" (
