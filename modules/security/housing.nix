@@ -249,7 +249,7 @@ in {
       };
     };
     refreshWaybar = "${pkgs.systemd}/bin/systemctl --user kill --kill-whom=main --signal=SIGRTMIN+13 waybar.service";
-    ephemeralSocket = "${config.housing.houses.web-ephemeral.houseHomeDir}/.socks.sock";
+    ephemeralSocket = "ephemeral-socks.sock";
     caldav = "calendar.milberry.org";
     caldavSocket = "tasks-caldav.sock";
   in {
@@ -264,7 +264,7 @@ in {
         StopWhenUnneeded = true;
       };
       Socket = {
-        ListenStream = ephemeralSocket;
+        ListenStream = "%t/${ephemeralSocket}";
         SocketMode = "0600";
         RemoveOnStop = true;
         ExecStartPost = "-${refreshWaybar}";
@@ -536,7 +536,7 @@ in {
           firefox.portalFilePicker = true;
           programs.firefox.profiles.ephemeral.settings = {
             "network.proxy.type" = 1;
-            "network.proxy.socks" = "file://${ephemeralSocket}";
+            "network.proxy.socks" = "file:///run/user/${toString user.uid}/${ephemeralSocket}";
             "network.proxy.socks_version" = 5;
             "network.proxy.socks5_remote_dns" = true;
             "network.proxy.failover_direct" = false;
@@ -550,6 +550,7 @@ in {
           documentPortal.enable = true;
           landlock.connectTcpPorts = [];
           landlock.roDirs = ["$NIX_HOUSING_REAL_XDG_RUNTIME_DIR/${intake.pdfStage}"];
+          landlock.socketFiles = ["$NIX_HOUSING_REAL_XDG_RUNTIME_DIR/${ephemeralSocket}"];
           execWrappers.ephemeralSession = lib.hm.dag.entryBetween ["namespacing"] ["dirSetup"] ''
             if ! ${pkgs.systemd}/bin/systemctl --user --quiet is-active ephemeral-socks.socket; then
               ff="$NIX_HOUSING_HOUSE_HOME/.mozilla/firefox"
