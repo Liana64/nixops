@@ -25,6 +25,7 @@ in {
         extraConfig = ''
           ListenAddress ${addr}
           PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com
+          PubkeyAuthOptions verify-required
           MaxAuthTries 2
           LoginGraceTime 20
         '';

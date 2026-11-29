@@ -108,15 +108,6 @@ in {
     settings = {
       AllowUsers = [user.name];
       PubkeyAcceptedAlgorithms = lib.mkForce "sk-ssh-ed25519@openssh.com";
-      X11Forwarding = false;
-      AllowAgentForwarding = false;
-      AllowTcpForwarding = false;
-      AllowStreamLocalForwarding = false;
-      PermitTunnel = false;
-      MaxAuthTries = 2;
-      LoginGraceTime = 20;
-      ClientAliveInterval = 300;
-      ClientAliveCountMax = 2;
     };
   };
 
