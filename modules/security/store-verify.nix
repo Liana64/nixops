@@ -15,6 +15,7 @@
           rm -f "$alert"
         else
           printf '/nix/store mounted %s in the host namespace\n' "$opts" >"$alert"
+          exit 1
         fi
       '';
       serviceConfig =
