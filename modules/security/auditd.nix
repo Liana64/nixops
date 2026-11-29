@@ -34,8 +34,10 @@ in {
           "-w /var/log/audit -p wa -k audit-tamper"
           "-a always,exit -F arch=b64 -S init_module,finit_module -k module-load"
           "-a always,exit -F arch=b64 -S delete_module -k module-unload"
-          # 0x1020 = MS_REMOUNT|MS_BIND, libnixstore makeStoreWritable
-          "-a always,exit -F arch=b64 -S mount -F a3=0x1020 -k store-remount"
+          # skip systemd's own MS_REMOUNT|MS_RDONLY sandbox mounts, catch any rw remount
+          "-a never,exit -F arch=b64 -S mount -F auid=unset -F a3&=0x21"
+          "-a always,exit -F arch=b64 -S mount -F a3&0x20 -k store-remount"
+          "-a always,exit -F arch=b64 -S mount_setattr -F auid!=unset -F euid=0 -k store-remount"
         ]
       );
     };
@@ -64,7 +66,11 @@ in {
   }: let
     austatus = pkgs.writeShellScriptBin "austatus" (builtins.readFile ../bin/austatus);
     wallKeys = ["usbguard" "gnupg-secrets" "gnupg-tamper" "code-injection" "data-injection" "register-injection" "ptrace-attach" "32bit-abi" "exec-scratch" "memfd-exec"];
-    gnupgKeys = "${config.users.users.${user.name}.home}/.gnupg/private-keys-v1.d";
+    home = config.users.users.${user.name}.home;
+    gnupgDirs = [
+      "${home}/.gnupg/private-keys-v1.d"
+      "${home}/houses/vault/gnupg/private-keys-v1.d"
+    ];
     agentSrc = "${config.home-manager.users.${user.name}.programs.gpg.package}/bin/gpg-agent";
     usbguard = config.services.usbguard;
     scratchDirs = ["/tmp" "/var/tmp"];
@@ -79,11 +85,12 @@ in {
     security.audit = {
       enable = "lock";
       rules =
-        [
-          "-a never,exit -F arch=b64 -F dir=${gnupgKeys} -F perm=rwa -F exe=${agentExe}"
-          "-a always,exit -F arch=b64 -F dir=${gnupgKeys} -F perm=r -k gnupg-secrets"
-          "-a always,exit -F arch=b64 -F dir=${gnupgKeys} -F perm=wa -k gnupg-tamper"
-        ]
+        lib.concatMap (d: [
+          "-a never,exit -F arch=b64 -F dir=${d} -F perm=rwa -F exe=${agentExe}"
+          "-a always,exit -F arch=b64 -F dir=${d} -F perm=r -k gnupg-secrets"
+          "-a always,exit -F arch=b64 -F dir=${d} -F perm=wa -k gnupg-tamper"
+        ])
+        gnupgDirs
         ++ lib.optionals usbguard.enable [
           "-w ${usbguard.ruleFile} -p wa -k usbguard"
           "-w ${usbguardIPC} -p wa -k usbguard"
@@ -112,9 +119,12 @@ in {
           ++ ["-F dir=/home -k exec-home"]
         )
         ++ [
+          "-a never,exit -F arch=b64 -S execve,execveat -F dir=${dirOf agentExe}"
+          "-a never,exit -F arch=b64 -S execve,execveat -F dir=/var/lib/flatpak"
+          "-a always,exit -F arch=b64 -S execve,execveat -F dir=/var -F success=1 -k exec-nonstore"
+          "-a always,exit -F arch=b64 -S execve,execveat -F dir=/mnt -F success=1 -k exec-nonstore"
           "-a never,exit -F arch=b64 -S execve,execveat -F dir=/nix/store"
           "-a never,exit -F arch=b64 -S execve,execveat -F dir=/run/wrappers"
-          "-a never,exit -F arch=b64 -S execve,execveat -F dir=/var/lib/flatpak"
           "-a always,exit -F arch=b64 -S execve,execveat -F success=1 -k exec-nonstore"
           # euid is the init-namespace uid, so unprivileged userns mounts never match
           "-a always,exit -F arch=b64 -S mount,mount_setattr,move_mount,fsmount -F auid>=1000 -F auid!=unset -F euid=0 -k mount-tamper"
@@ -133,6 +143,8 @@ in {
 
     systemd.tmpfiles.rules =
       [
+        "d ${dirOf agentExe} 0755 root root -"
+        "d /mnt 0755 root root -"
         "d /var/lib/audit-wall 0755 root root -"
         "d /var/lib/audit-wall/alerts 0755 root root -"
         "d /var/lib/audit-wall/latch 0755 root root -"
@@ -145,17 +157,27 @@ in {
       serviceConfig.ExecCondition = pkgs.writeShellScript "audit-unlocked" ''
         ! ${config.security.audit.package}/bin/auditctl -s | ${pkgs.gnugrep}/bin/grep -qx 'enabled 2'
       '';
-      serviceConfig.ExecStartPre = "-${config.systemd.package}/bin/systemd-tmpfiles --create ${pkgs.writeText "audit-gnupg.conf" ''
-        d ${dirOf gnupgKeys} 0700 ${user.name} users -
-        d ${gnupgKeys} 0700 ${user.name} users -
-      ''}";
+      serviceConfig.ExecStartPre = "-${config.systemd.package}/bin/systemd-tmpfiles --create ${pkgs.writeText "audit-gnupg.conf" (lib.concatLines (
+        [
+          "d ${home}/houses 0700 ${user.name} users -"
+          "d ${home}/houses/vault 0700 ${user.name} users -"
+        ]
+        ++ lib.concatMap (d: [
+          "d ${dirOf d} 0700 ${user.name} users -"
+          "d ${d} 0700 ${user.name} users -"
+        ])
+        gnupgDirs
+      ))}";
     };
 
     environment.systemPackages = [austatus];
 
     systemd.services.audit-wall = {
       path = [config.security.audit.package];
-      environment.BOOT_ID = "%b";
+      environment = {
+        BOOT_ID = "%b";
+        LC_TIME = "C";
+      };
       script = ''
         ack=/var/lib/audit-wall/ack
         banner=/run/audit-wall/banner
@@ -241,6 +263,12 @@ in {
     systemd.user.services.gpg-agent = lib.mkIf config.services.gpg-agent.enable {
       Unit.X-Restart-Triggers = ["${config.programs.gpg.package}"];
       Service.ExecStart = lib.mkForce "${agentExe} --supervised";
+    };
+
+    housing.houses.vault.capabilities.landlock.roDirs = lib.mkIf (config.housing.houses.vault.enable or false) [(dirOf agentExe)];
+    systemd.user.services.vault-agent = lib.mkIf (config.housing.houses.vault.enable or false) {
+      Unit.X-Restart-Triggers = ["${config.programs.gpg.package}"];
+      Service.ExecStart = lib.mkForce "${config.housing.houses.vault.runner}/bin/house-vault ${agentExe} --daemon --no-detach";
     };
 
     systemd.user.paths.audit-wall-notify = {

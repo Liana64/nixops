@@ -5,6 +5,7 @@
 #   austatus ack     acknowledge wall alerts
 #   austatus rotate  purge history: rotate the live log, drop rotated ones
 set -euo pipefail
+export LC_TIME=C
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 
 ack=/var/lib/audit-wall/ack # must match modules/security/auditd.nix
