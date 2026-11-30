@@ -1,25 +1,49 @@
-# @desc: NFS v4 client + lazy automounts of m1 exports under /mnt/m1
+# @desc: NFS v4 client + lazy automounts of m1 exports under /mnt/m1, armed once NetworkManager brings a link up
 {
   lib,
   user,
   ...
 }: {
-  flake.modules.nixos.nfsClient = let
-    tank = path: extra: {
-      device = "home.storage.milberry.org:/tank/${path}";
-      fsType = "nfs4";
-      options = ["noauto" "soft" "timeo=30" "retrans=2" "retry=0" "x-systemd.automount" "x-systemd.mount-timeout=15s"] ++ extra;
+  flake.modules.nixos.nfsClient = {
+    config,
+    pkgs,
+    ...
+  }: let
+    mkMount = name: path: extraOptions: {
+      type = "nfs4";
+      what = "home.storage.milberry.org:/tank/${path}";
+      where = "/mnt/m1/${name}";
+      options = lib.concatStringsSep "," (["soft" "timeo=30" "retrans=2" "retry=0"] ++ extraOptions);
+      mountConfig.TimeoutSec = "15s";
     };
+    shares = [
+      (mkMount user.name "users/stash/${user.name}" [])
+      (mkMount "shared" "users/stash/shared" [])
+      (mkMount "landfill" "users/stash/shared/landfill" [])
+      (mkMount "photos" "cluster/photos" ["ro"])
+      (mkMount "uploads" "cluster/uploads" [])
+      (mkMount "media" "cluster/media" ["hard"])
+    ];
   in {
     boot.supportedFilesystems = ["nfs"];
-    fileSystems = {
-      "/mnt/m1/${user.name}" = tank "users/stash/${user.name}" [];
-      "/mnt/m1/shared" = tank "users/stash/shared" [];
-      "/mnt/m1/landfill" = tank "users/stash/shared/landfill" [];
-      "/mnt/m1/photos" = tank "cluster/photos" ["ro"];
-      "/mnt/m1/uploads" = tank "cluster/uploads" [];
-      "/mnt/m1/media" = tank "cluster/media" ["hard"];
-    };
+
+    systemd.mounts = shares;
+    systemd.automounts =
+      map (share: {
+        inherit (share) where;
+        wantedBy = ["m1-automounts.target"];
+      })
+      shares;
+    systemd.targets.m1-automounts.description = "Automounts for m1 NFS shares";
+
+    networking.networkmanager.dispatcherScripts = [
+      {
+        source = pkgs.writeShellScript "start-m1-automounts" ''
+          [ "$2" = up ] && [ "$1" != lo ] || exit 0
+          exec ${lib.getExe' config.systemd.package "systemctl"} start --no-block m1-automounts.target
+        '';
+      }
+    ];
 
     users.groups = {
       media.gid = 2000;
