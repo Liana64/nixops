@@ -496,11 +496,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795976375,
-        "narHash": "sha256-gfpOdD75E7gkNbDdjC0p/Asrp2ixXYnWQbVeqenJ/JY=",
+        "lastModified": 1795999189,
+        "narHash": "sha256-mXkxWGF9eyp5bRtg1I8Os9vAQFq4DBn9+WSWVCbiloE=",
         "ref": "refs/heads/main",
-        "rev": "2a27ae63fe076e62303338ab9ea44c72d38c58d7",
-        "revCount": 16,
+        "rev": "419aa4fdd1c40065f4756486b0f18cefa212629c",
+        "revCount": 17,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/nix-housing.git"
       },
