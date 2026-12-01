@@ -7,7 +7,6 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
     ./network.nix
-    ./performance.nix
     ./vms
   ];
 
