@@ -44,12 +44,6 @@
   '';
   flirc = ''ATTRS{idVendor}=="20a0", ATTRS{idProduct}=="0006"'';
   icons = {
-    roku = pkgs.runCommand "roku.svg" {} ''
-      sed 's/<svg /<svg fill="#6F1AB1" /' ${pkgs.fetchurl {
-        url = "https://raw.githubusercontent.com/simple-icons/simple-icons/c8a98c7099c33a8ef8461dd97263235f348e7077/icons/roku.svg";
-        hash = "sha256-PtffGMdO0+8f8lxaYQ4GjSjJN+14fFPMjMFE5zX1eU0=";
-      }} > $out
-    '';
     youtube = pkgs.runCommand "youtube.svg" {} "cp ${pkgs.papirus-icon-theme}/share/icons/Papirus/64x64/apps/youtube.svg $out";
   };
 in {
@@ -253,7 +247,6 @@ in {
         exec = "env SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 ${lib.getExe pkgs.jellyfin-desktop} --fullscreen --tv";
       })
       (webapp "YouTube" icons.youtube "--agent \"Mozilla/5.0 (Linux; Android 12) Cobalt/22.2.3-gold (PS4)\" https://www.youtube.com/tv")
-      (tile "Roku" icons.roku "tv keypress/Home")
       (tile "SteamOS" "steam" "${pkgs.jovianPackages.steamos-manager}/bin/steamosctl switch-to-game-mode")
     ];
   };
