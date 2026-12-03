@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795923528,
-        "narHash": "sha256-ikRNnTiJcE6NQbiNemOiO1thMIc3+M29zTcQAvpMwZE=",
+        "lastModified": 1796264324,
+        "narHash": "sha256-oxEAQGIIv+W4SdixaflQLOt+UZgzlhjVc7DuJX6oriI=",
         "ref": "refs/heads/main",
-        "rev": "d9924424209ad6669f53df33ce0f253f14e947a6",
-        "revCount": 17,
+        "rev": "b9b706bb8b553473bb2b88d5901ac821dcd48423",
+        "revCount": 18,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/agentic.git"
       },
