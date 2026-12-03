@@ -50,14 +50,26 @@ hide() {
   exit 0
 }
 
+alive() {
+  [ -z "$2" ] || [ "$2" = "$(readlink /proc/self/ns/pid)" ] && {
+    kill -0 "$1" 2>/dev/null
+    return
+  }
+  inode=${2#"pid:["}
+  for h in $(stat -L -c '%i %n' /proc/[0-9]*/ns/pid 2>/dev/null | sed -n "s|^${inode%]} /proc/\([0-9]*\)/ns/pid\$|\1|p"); do
+    [ "$(sed -n 's/^NSpid:.*[[:space:]]\([0-9]*\)$/\1/p' "/proc/$h/status" 2>/dev/null)" = "$1" ] && return 0
+  done
+  return 1
+}
+
 cls=""
 tips=""
 for f in $(flags); do
-  pid=$(sed -n 1p "$f")
-  pid_namespaced "$f" && pid=
+  read -r pid ns <"$f"
+  pid_namespaced "$f" && [ -z "$ns" ] && pid=
   case $pid in
   "" | *[!0-9]*) ;;
-  *) kill -0 "$pid" 2>/dev/null || {
+  *) alive "$pid" "$ns" || {
     rm -f "$f"
     continue
   } ;;
