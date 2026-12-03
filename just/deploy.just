@@ -1,6 +1,7 @@
 _nh verb host local:
     #!/usr/bin/env sh
     set -e
+    [ -n "{{ verb }}" ] || exit 0
     h={{ host }}
     b=
     read -r sys cache <<EOF
@@ -35,7 +36,7 @@ build host='' local='': (_nh "build" host local)
 # Build and switch, local or remote; --local builds on this machine
 [arg("local", long, value="1")]
 [group('deploy')]
-switch host='' local='': _lock-check (_nh "build" host local) (_silence host "10m" "switch") (_nh "switch" host local)
+switch host='' local='': _lock-check (_nh (if host == "" { "" } else { "build" }) host local) (_silence host "10m" "switch") (_nh "switch" host local)
 
 # Silence host's alerts, then reboot it
 [group('deploy')]
