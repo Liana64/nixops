@@ -18,6 +18,8 @@
       ];
       atticPort = 8090;
       atticCache = "nix-cache";
+      s3Port = 8333;
+      s3MetricsPort = 9327;
     };
     hstore = lan {
       subnet = "172.16.20.0/24";
@@ -44,6 +46,8 @@
         tv = "172.16.100.51";
         catbox = "172.16.100.52";
       };
+      aiPort = 9292;
+      tvPort = 8060;
       macs.catbox = "58:d8:12:22:71:e1";
     };
     vpn = lan {

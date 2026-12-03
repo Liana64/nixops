@@ -9,7 +9,7 @@
 }: let
   inherit (inputs.self.network) home clients;
   tv = pkgs.writeShellScriptBin "tv" ''
-    ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "http://${home.hosts.tv}:8060/$1"; }
+    ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "http://${home.hosts.tv}:${toString home.tvPort}/$1"; }
     case $1 in
       on) ecp keypress/PowerOn && ecp launch/tvinput.hdmi1 ;;
       off) ecp keypress/PowerOff ;;
@@ -43,6 +43,38 @@
     KEY_PROG3 1 ${shortcut "Toggle Bigscreen Settings"}
   '';
   flirc = ''ATTRS{idVendor}=="20a0", ATTRS{idProduct}=="0006"'';
+  wolWakeDir = "/run/wol-wake";
+  wakeCounts = ''
+    read_count() {
+      c=
+      [ -r "$1" ] && read -r c <"$1" || true
+      printf '%s\n' "''${c:-0}"
+    }
+    nic_count() { read_count /sys/class/net/enp7s0/device/power/wakeup_count; }
+    flirc_count() {
+      for d in /sys/bus/usb/devices/*; do
+        [ -r "$d/idVendor" ] && [ -r "$d/idProduct" ] || continue
+        read -r v <"$d/idVendor" || continue
+        read -r p <"$d/idProduct" || continue
+        if [ "$v:$p" = "20a0:0006" ]; then
+          read_count "$d/power/wakeup_count"
+          return
+        fi
+      done
+      echo 0
+    }
+  '';
+  wolWakeServiceConfig =
+    hardening.confined
+    // {
+      Type = "oneshot";
+      RestrictAddressFamilies = "none";
+      IPAddressDeny = "any";
+      RuntimeDirectory = "wol-wake";
+      RuntimeDirectoryMode = "0755";
+      RuntimeDirectoryPreserve = true;
+      UMask = "0022";
+    };
   icons = {
     youtube = pkgs.runCommand "youtube.svg" {} "cp ${pkgs.papirus-icon-theme}/share/icons/Papirus/64x64/apps/youtube.svg $out";
   };
@@ -169,11 +201,59 @@ in {
           IPAddressDeny = "any";
         };
     };
+    services.wol-wake-snapshot = {
+      description = "Record wakeup counters before suspend";
+      wantedBy = ["sleep.target"];
+      before = ["sleep.target"];
+      script = ''
+        set -eu
+        ${wakeCounts}
+        rm -f ${wolWakeDir}/active
+        printf '%s %s\n' "$(nic_count)" "$(flirc_count)" >${wolWakeDir}/pre
+      '';
+      serviceConfig = wolWakeServiceConfig;
+    };
+    services.wol-wake-detect = {
+      description = "Detect Wake-on-LAN boot or resume";
+      wantedBy = ["multi-user.target" "suspend.target"];
+      after = ["suspend.target"];
+      before = ["tv-wake.service"];
+      script = ''
+        set -eu
+        ${wakeCounts}
+        if [ -r ${wolWakeDir}/pre ]; then
+          read -r nic_pre flirc_pre <${wolWakeDir}/pre
+          rm -f ${wolWakeDir}/pre
+          nic_post=$(nic_count)
+          flirc_post=$(flirc_count)
+          echo "resume: enp7s0 $nic_pre->$nic_post flirc $flirc_pre->$flirc_post"
+          if [ "$nic_post" -gt "$nic_pre" ] && [ "$flirc_post" -eq "$flirc_pre" ]; then
+            printf 'resume\n' >${wolWakeDir}/active
+          else
+            rm -f ${wolWakeDir}/active
+          fi
+        else
+          wake=$(${pkgs.dmidecode}/bin/dmidecode -t 1)
+          case $wake in
+            *"Wake-up Type: PCI PME#"*)
+              echo "boot: PCI PME# (WoL)"
+              printf 'boot\n' >${wolWakeDir}/active
+              ;;
+            *)
+              echo "boot: non-WoL"
+              rm -f ${wolWakeDir}/active
+              ;;
+          esac
+        fi
+      '';
+      serviceConfig = wolWakeServiceConfig;
+    };
     services.tv-wake = {
       description = "Wake the TV and switch it to catbox";
       wantedBy = ["multi-user.target" "suspend.target"];
-      after = ["network-online.target" "suspend.target"];
+      after = ["network-online.target" "suspend.target" "wol-wake-detect.service"];
       wants = ["network-online.target"];
+      unitConfig.ConditionPathExists = "!${wolWakeDir}/active";
       serviceConfig =
         hardening.confined
         // {

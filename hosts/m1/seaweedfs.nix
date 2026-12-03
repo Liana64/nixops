@@ -16,13 +16,14 @@
     master = 9333;
     volume = 8080;
     filer = 8888;
-    s3 = 8333;
-    metrics = 9327;
+    s3 = net.cluster.s3Port;
+    metrics = net.cluster.s3MetricsPort;
   };
   internal = lib.concatMap (p: [p (p + 10000)]) [ports.master ports.volume ports.filer];
 
   identities = {
     admin = ["Admin" "Read" "Write" "List" "Tagging"];
+    catbox = ["Read:models" "List:models"];
     docs = ["Read:docs" "Write:docs" "List:docs" "Tagging:docs"];
     etcd = ["Write:etcd"];
     matrix = ["Read:matrix" "Write:matrix" "List:matrix" "Tagging:matrix"];
