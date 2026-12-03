@@ -104,7 +104,7 @@
     catbox = {
       system = "x86_64-linux";
       channel = inputs.nixpkgs-unstable;
-      aspects = base ++ ["audio" "files" "motd" "networking" "noDefaults" "usbNotify"];
+      aspects = base ++ ["audio" "files" "journald" "motd" "networking" "noDefaults" "storeVerify" "usbNotify"];
       home = false;
     };
     m1 = {
