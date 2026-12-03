@@ -30,6 +30,7 @@
 
     nix = let
       flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
+      gib = n: n * 1024 * 1024 * 1024;
     in {
       optimise.automatic = true;
       gc = {
@@ -43,6 +44,8 @@
         fallback = true;
         connect-timeout = 1;
         allowed-users = ["@wheel"];
+        min-free = lib.mkDefault (gib 2);
+        max-free = lib.mkDefault (gib 5);
       };
 
       channel.enable = false;
