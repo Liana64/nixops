@@ -32,6 +32,7 @@ in {
       web-gemini = "#d95216";
       untrusted = "#dc4446";
       agentic = "#13a8a8";
+      agentic-ssh = "#08979c";
       media = "#597ef7";
       remote = "#2db7f5";
       stream = "#36cfc9";
@@ -184,8 +185,37 @@ in {
     houseDir = name: config.housing.houses.${name}.houseHomeDir;
     personalIntake = "${houseDir "personal"}/intake";
     realProjects = "${config.home.homeDirectory}/Projects";
-    agenticWork = "${houseDir "agentic"}/work";
-    scratchHouses = ["agentic" "dev"];
+    agenticHouses = ["agentic" "agentic-ssh"];
+    agenticWork = name: "${houseDir name}/work";
+    agenticHouse = name: {
+      hm.config.imports =
+        base
+        ++ [
+          houseTitle
+          aspects.agentic
+          aspects.cliPackages
+          aspects.devPackages
+          aspects.helix
+          aspects.veles
+          {
+            agentic.workspace = lib.mkForce (agenticWork name);
+            agentic.additionalDirectories = ["/nix/nixops" "${realProjects}/Software/docs"];
+            agentic.antigravity.enable = true;
+          }
+        ];
+      capabilities = {
+        namespacing.proc = true;
+        landlock = {
+          connectTcpPorts = [443];
+          bindTcpPorts = [0];
+          roFiles = ["/var/secrets/eek/gateway-key"];
+          rwDirs = [drop velesDir "/nix/nixops" "${projects}/Software/docs"];
+          # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary
+          socketFiles = ["/nix/var/nix/daemon-socket/socket"];
+        };
+      };
+    };
+    scratchHouses = agenticHouses ++ ["dev"];
     scratchTree = {config, ...}: {
       agentic.additionalDirectories = ["${config.home.homeDirectory}/scratch"];
     };
@@ -610,34 +640,15 @@ in {
         };
       };
 
-      agentic = {
-        hm.config.imports =
-          base
-          ++ [
-            houseTitle
-            aspects.agentic
-            aspects.cliPackages
-            aspects.devPackages
-            aspects.helix
-            aspects.veles
-            {
-              agentic.workspace = lib.mkForce agenticWork;
-              agentic.additionalDirectories = ["/nix/nixops" "${realProjects}/Software/docs"];
-              agentic.antigravity.enable = true;
-            }
-          ];
-        capabilities = {
-          namespacing.proc = true;
-          landlock = {
-            connectTcpPorts = [443];
-            bindTcpPorts = [0];
-            roFiles = ["/var/secrets/eek/gateway-key"];
-            rwDirs = [drop velesDir "/nix/nixops" "${projects}/Software/docs"];
-            # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary
-            socketFiles = ["/nix/var/nix/daemon-socket/socket"];
-          };
-        };
-      };
+      agentic = agenticHouse "agentic";
+
+      agentic-ssh = lib.mkMerge [
+        (agenticHouse "agentic-ssh")
+        {
+          hm.config.imports = [gpgClient aspects.ssh];
+          capabilities.landlock = vaultClientGrants // {connectTcpPorts = [22];};
+        }
+      ];
 
       media = {
         hm.config = {config, ...}: {
@@ -842,8 +853,8 @@ in {
         "d %h/Documents/Papers 0700 - - -"
         "d %t/${intake.pdfStage} 0700 - - -"
         "d ${personalIntake} 0700 - - -"
-        "d ${agenticWork} 0700 - - -"
       ]
+      ++ map (h: "d ${agenticWork h} 0700 - - -") agenticHouses
       ++ map (h: "d ${houseDir h}/scratch 0700 - - 7d") scratchHouses
       ++ map (h: "d %S/house-intake/${h} 0700 - - -") intake.houses;
 
