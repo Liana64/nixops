@@ -82,6 +82,7 @@
       "nfsClient"
       "nushell"
       "packages"
+      "secureBoot"
       "ssd"
       "theme"
       "usbguard"
@@ -104,7 +105,7 @@
     catbox = {
       system = "x86_64-linux";
       channel = inputs.nixpkgs-unstable;
-      aspects = base ++ ["audio" "files" "journald" "motd" "networking" "noDefaults" "storeVerify" "usbNotify"];
+      aspects = base ++ ["audio" "files" "journald" "motd" "networking" "noDefaults" "secureBoot" "storeVerify" "usbNotify"];
       home = false;
     };
     m1 = {

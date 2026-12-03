@@ -95,7 +95,6 @@ in {
 
     services.hardware.bolt.enable = true;
     environment.systemPackages = with pkgs; [
-      sbctl # Sign our own EFI shim
       inotify-tools # Use inotify
     ];
 

@@ -32,11 +32,6 @@ in {
   nixpkgs.config.allowUnfree = true;
 
   boot = {
-    loader.systemd-boot = {
-      enable = true;
-      editor = false;
-    };
-    loader.efi.canTouchEfiVariables = true;
     loader.timeout = 0;
     consoleLogLevel = 3;
     kernelPackages = pkgs.linuxPackages_latest;
