@@ -60,11 +60,6 @@ in {
 
   zramSwap.enable = true;
 
-  nix.registry.nixpkgs.to = lib.mkForce {
-    type = "path";
-    path = inputs.nixpkgs-unstable.outPath;
-  };
-
   services = {
     resolved.enable = true;
     openssh = {
