@@ -113,11 +113,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1781719705,
-        "narHash": "sha256-uczMo3OAcc4BRa7PM1OTdy8T2fcUaxoEUmIJJj8lmoU=",
+        "lastModified": 1796256130,
+        "narHash": "sha256-atZ0iD76BWVzuQLZwmcN4nbhikZ4DZ9GkuNkhAojID8=",
         "ref": "refs/heads/main",
-        "rev": "e717a6cb30ddee49a3811aa1832da8ed056fd321",
-        "revCount": 9,
+        "rev": "12de70d40bcab6fd3e660d6124fe572ff05b0128",
+        "revCount": 10,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/dice.git"
       },
