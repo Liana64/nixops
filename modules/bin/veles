@@ -173,7 +173,7 @@ cmd_deliver() {
 }
 
 cmd_apply() {
-  local patch='' finished='' arg name snapshot rev patches
+  local patch='' finished='' arg name snapshot rev patches p
   for arg; do
     case $arg in
       -f | --finished) finished=1 ;;
@@ -205,6 +205,8 @@ cmd_apply() {
   sha256sum "$snapshot"
   git apply --stat --summary "$snapshot"
   git apply --3way "$snapshot"
+  p=${patch##*/}
+  [[ ! $p =~ $PATCH_RE || $p < $(cat "$STATE/handled/$name" 2>/dev/null) ]] || handle "$name" "$STATE/staged/$name@$p"
   printf 'applied, uncommitted — review with git status && git diff HEAD\n'
   [ -n "$finished" ] || return 0
   [ "$(sha256sum <"$snapshot")" = "$(sha256sum <"$patch")" ] || die "patch changed during apply, kept $patch"
