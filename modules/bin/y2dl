@@ -1,0 +1,15 @@
+#!/bin/sh
+# @desc: y2dl — yt-dlp into the m1 media share
+set -eu
+
+[ $# -ge 1 ] || {
+  echo "usage: y2dl <url>... [yt-dlp args]" >&2
+  exit 1
+}
+
+exec yt-dlp \
+  -f 'bv*[height<=1080]+ba/b' --merge-output-format mkv \
+  --embed-metadata --embed-thumbnail --embed-subs --sub-langs 'en.*' \
+  -P "${Y2DL_DIR:-/mnt/m1/media/Videos}" -P temp:"${XDG_CACHE_HOME:-$HOME/.cache}/y2dl" \
+  -o '%(uploader)s/%(title)s [%(id)s].%(ext)s' \
+  "$@"

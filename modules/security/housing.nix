@@ -771,7 +771,7 @@ in {
 
       tools = {
         hm.config = {
-          imports = base ++ [houseTitle aspects.keyboard];
+          imports = base ++ [houseTitle aspects.keyboard aspects.y2dl];
           home.packages = [pkgs.supercell-wx];
         };
         exportDesktopEntries = true;
@@ -783,7 +783,7 @@ in {
           landlock = {
             connectTcpPorts = [80 443];
             deviceFiles = hidraw "vial";
-            rwDirs = ["/dev/shm"];
+            rwDirs = ["/dev/shm" "/mnt/m1/media/Videos"];
           };
           execWrappers.privateShm = privateShm;
         };
