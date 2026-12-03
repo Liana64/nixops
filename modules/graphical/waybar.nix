@@ -74,7 +74,7 @@
         ProtectHome = "read-only";
         # launcher sysinfo tooltip reads /proc stat+meminfo, the pid subset masks them
         ProcSubset = "all";
-        ReadWritePaths = "%t";
+        ReadWritePaths = ["%t" "-%S/veles"];
         # privacy's pipewire client loads module-rt (sched_setscheduler), EPERM makes it fall back instead of SIGSYS
         SystemCallFilter = map (f:
           if f == "~@resources"
