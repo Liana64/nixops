@@ -97,6 +97,7 @@ in {
       });
       jellyfin-desktop = prev.jellyfin-desktop.overrideAttrs (o: {
         cmakeFlags = (o.cmakeFlags or []) ++ ["-DENABLE_CEC=OFF"];
+        patches = (o.patches or []) ++ [../../patches/0007-jellyfin-desktop-raise-window.patch];
       });
     })
   ];

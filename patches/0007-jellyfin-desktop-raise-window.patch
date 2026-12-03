@@ -1,0 +1,34 @@
+--- a/src/shared/UniqueApplication.h
++++ b/src/shared/UniqueApplication.h
+@@ -30,7 +30,11 @@
+     {
+       QVariantMap map = message.toMap();
+       if (map.contains("command") && map.value("command").toString() == "appStart")
++      {
++        if (map.contains("token"))
++          qputenv("XDG_ACTIVATION_TOKEN", map.value("token").toByteArray());
+         emit otherApplicationStarted();
++      }
+     });
+ 
+     if (!m_server->listen())
+@@ -55,6 +59,8 @@
+ 
+     QVariantMap m;
+     m.insert("command", "appStart");
++    if (qEnvironmentVariableIsSet("XDG_ACTIVATION_TOKEN"))
++      m.insert("token", qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+     socket->sendMessage(m);
+     socket->waitForBytesWritten(2000);
+ 
+--- a/src/ui/WindowManager.cpp
++++ b/src/ui/WindowManager.cpp
+@@ -315,7 +315,7 @@
+   // Raise and request activation
+   // Note: Wayland blocks requestActivate() for security (prevents focus stealing)
+   // On Wayland, window will be raised but user must click to activate
+-  m_window->show();
++  m_window->setVisible(true);
+   m_window->raise();
+   m_window->requestActivate();
+ }
