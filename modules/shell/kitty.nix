@@ -26,7 +26,8 @@
         clear_all_shortcuts = "yes";
         update_check_interval = 0;
         cursor_shape = "beam"; # or "block", "underline"
-        scrollback_lines = 200000;
+        scrollback_lines = 10000;
+        scrollback_pager_history_size = 256;
 
         # Mouse
         wheel_scroll_multiplier = 5;
