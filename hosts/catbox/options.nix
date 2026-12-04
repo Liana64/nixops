@@ -15,6 +15,7 @@ in {
     inputs.jovian.nixosModules.default
     ./disko.nix
     ./games.nix
+    ./inference.nix
     ./media.nix
     ./streaming.nix
     ./syncthing.nix

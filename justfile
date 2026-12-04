@@ -13,6 +13,7 @@ import 'just/backup.just'
 import 'just/system.just'
 import 'just/hardware.just'
 import 'just/bench.just'
+import 'just/ai.just'
 
 _default:
     @just --list --unsorted
