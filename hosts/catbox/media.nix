@@ -8,10 +8,11 @@
   ...
 }: let
   inherit (inputs.self.network) home clients;
+  preempt = "${pkgs.systemd}/bin/systemctl start --no-block llama-preempt.service 2>/dev/null || true";
   tv = pkgs.writeShellScriptBin "tv" ''
     ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "http://${home.hosts.tv}:${toString home.tvPort}/$1"; }
     case $1 in
-      on) ecp keypress/PowerOn && ecp launch/tvinput.hdmi1 ;;
+      on) ${preempt}; ecp keypress/PowerOn && ecp launch/tvinput.hdmi1 ;;
       off) ecp keypress/PowerOff ;;
       *) ecp "$1" ;;
     esac
@@ -25,6 +26,7 @@
   steamosctl = "${pkgs.jovianPackages.steamos-manager}/bin/steamosctl";
   gaming = "${pkgs.systemd}/bin/systemctl --user -q is-active gamescope-session.service";
   sessionToggle = pkgs.writeShellScript "session-toggle" ''
+    ${preempt}
     if ${gaming}
     then exec ${steamosctl} switch-to-desktop-mode
     else exec ${steamosctl} switch-to-game-mode
@@ -32,15 +34,22 @@
   '';
   shortcut = name: "${pkgs.systemd}/bin/busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component invokeShortcut s '${name}'";
   menu = pkgs.writeShellScript "menu" ''
+    ${preempt}
     if ${gaming}
     then exec ${pkgs.systemd}/bin/systemctl start steam-menu.service
     else exec ${shortcut "Toggle Bigscreen Home Overlay"}
     fi
   '';
+  settingsShortcut = pkgs.writeShellScript "bigscreen-settings" ''
+    ${preempt}
+    exec ${shortcut "Toggle Bigscreen Settings"}
+  '';
+  flircPreempt = pkgs.writeShellScript "flirc-preempt" "${preempt}";
   flircKeys = pkgs.writeText "flirc-keys.conf" ''
+    KEY_HOMEPAGE 1 ${flircPreempt}
     KEY_PROG1 1 ${sessionToggle}
     KEY_PROG2 1 ${menu}
-    KEY_PROG3 1 ${shortcut "Toggle Bigscreen Settings"}
+    KEY_PROG3 1 ${settingsShortcut}
   '';
   flirc = ''ATTRS{idVendor}=="20a0", ATTRS{idProduct}=="0006"'';
   wolWakeDir = "/run/wol-wake";
@@ -138,7 +147,10 @@ in {
     };
     sunshine.settings.global_prep_cmd = builtins.toJSON [
       {
-        do = "${pkgs.writeShellScript "tv-off" "${tv}/bin/tv off || true"}";
+        do = "${pkgs.writeShellScript "sunshine-prep" ''
+          ${preempt}
+          ${tv}/bin/tv off || true
+        ''}";
         undo = "";
       }
     ];
@@ -260,6 +272,7 @@ in {
         // {
           Type = "oneshot";
           DynamicUser = true;
+          ExecStartPre = "+${pkgs.systemd}/bin/systemctl start --no-block llama-preempt.service";
           ExecStart = "${tv}/bin/tv on";
           RestrictAddressFamilies = ["AF_INET"];
           IPAddressDeny = "any";
