@@ -244,6 +244,7 @@ in {
           hardening.confined
           // {
             Type = "simple";
+            SuccessExitStatus = "SIGKILL";
             DynamicUser = true;
             PrivateIPC = true;
             PrivateMounts = true;
