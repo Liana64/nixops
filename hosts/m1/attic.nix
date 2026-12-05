@@ -142,8 +142,8 @@ in {
         DynamicUser = lib.mkForce false;
         IPAddressDeny = "any";
         IPAddressAllow =
-          [addr net.mgmt.subnet net.home.hosts.catbox net.offsite.hosts.offsite-1 net.offsite.hosts.framework]
-          ++ net.cluster.nodes
+          [addr net.home.hosts.catbox net.offsite.hosts.offsite-1 net.offsite.hosts.framework]
+          ++ lib.attrValues net.mgmt.hosts
           ++ net.clients.${user.name};
         SocketBindAllow = "tcp:${toString port}";
         SocketBindDeny = "any";

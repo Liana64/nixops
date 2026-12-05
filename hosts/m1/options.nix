@@ -6,7 +6,7 @@
 }: {
   imports = [
     inputs.disko.nixosModules.disko
-    ./attic.nix
+    # ./attic.nix
     ./backup.nix
     ./builder.nix
     ./disko.nix
@@ -44,6 +44,18 @@
     # kernelParams "vfio-pci.ids=10de:1b80,10de:10f0" (GTX 1080 at 02:00.0, 02:00.1)
     #initrd.kernelModules = ["vfio_pci" "vfio" "vfio_iommu_type1"];
     blacklistedKernelModules = ["nouveau" "iwlwifi"];
+    kernelModules = [
+      "8021q"
+      "bonding"
+      "inet_diag"
+      "ipt_REJECT"
+      "nfsd"
+      "tcp_diag"
+      "tls"
+      "udp_diag"
+      "xt_multiport"
+      "xt_owner"
+    ];
   };
 
   motd.description = "NAS and Talos hypervisor";

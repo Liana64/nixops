@@ -5,7 +5,7 @@ _nh verb host local:
     h={{ host }}
     b=
     read -r sys cache <<EOF
-    $(nix eval --raw "{{ nixops_path }}#nixosConfigurations.${h:-$(hostname)}.config" --apply 'c: "${c.nixpkgs.hostPlatform.system} ${toString c.nix.settings.extra-substituters}"')
+    $(nix eval --raw "{{ nixops_path }}#nixosConfigurations.${h:-$(hostname)}.config" --apply 'c: "${c.nixpkgs.hostPlatform.system} ${toString (c.nix.settings.extra-substituters or [])}"')
     EOF
     [ "$sys" = x86_64-linux ] && [ -z "{{ local }}" ] && b={{ m1 }}
     [ -z "$h" ] && [ -n "$b" ] && ! curl -sfm 2 -o /dev/null "$cache/nix-cache-info" && b= && echo "nix-cache unreachable, building locally" >&2
