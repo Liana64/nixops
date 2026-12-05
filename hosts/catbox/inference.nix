@@ -14,7 +14,7 @@
   wolWakeDir = "/run/${wolWake}";
   internalPort = home.aiPort + 1;
   sunshinePort = toString config.services.sunshine.settings.port;
-  gameProcs = "reaper|retrodeck|\\.?pcsx2-qt.*|ppsspp(qt|sdl)?|prismlauncher";
+  gameProcs = "reaper|retrodeck|\\.?pcsx2-qt.*|ppsspp(qt|sdl)?|prismlauncher|acecombat6";
   vramLimitBytes = 2 * 1024 * 1024 * 1024;
 
   models = {
