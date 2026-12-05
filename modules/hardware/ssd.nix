@@ -8,7 +8,13 @@
     ...
   }: let
     scrubCfg = config.services.btrfs.autoScrub;
+    scrubUnits = map (fs: "btrfs-scrub-${utils.escapeSystemdPath fs}") scrubCfg.fileSystems;
   in {
+    systemd.timers = lib.mkIf scrubCfg.enable (lib.genAttrs scrubUnits (_: {
+      wantedBy = ["suspend.target"];
+      after = ["suspend.target"];
+    }));
+
     services.fstrim.enable = lib.mkDefault true;
     services.smartd.enable = true;
 
@@ -29,21 +35,19 @@
       }
       # scrub works through CAP_SYS_ADMIN ioctls on the mount point, never /dev
       # or the network; status lands in /var/lib/btrfs (writable under full)
-      (lib.mkIf scrubCfg.enable (lib.listToAttrs (map (fs: {
-          name = "btrfs-scrub-${utils.escapeSystemdPath fs}";
-          value.serviceConfig =
-            hardening.base
-            // {
-              ProtectHome = true;
-              PrivateNetwork = true;
-              PrivateDevices = true;
-              CapabilityBoundingSet = "CAP_SYS_ADMIN";
-              RestrictAddressFamilies = "AF_UNIX";
-              RestrictNamespaces = true;
-              SystemCallArchitectures = "native";
-            };
-        })
-        scrubCfg.fileSystems)))
+      (lib.mkIf scrubCfg.enable (lib.genAttrs scrubUnits (_: {
+        serviceConfig =
+          hardening.base
+          // {
+            ProtectHome = true;
+            PrivateNetwork = true;
+            PrivateDevices = true;
+            CapabilityBoundingSet = "CAP_SYS_ADMIN";
+            RestrictAddressFamilies = "AF_UNIX";
+            RestrictNamespaces = true;
+            SystemCallArchitectures = "native";
+          };
+      })))
     ];
   };
 }
