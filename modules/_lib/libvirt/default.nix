@@ -134,7 +134,7 @@ in {
                 driver.iothread = 1;
               }
             ]
-            ++ lib.optional (!graphics) {
+            ++ lib.optional (!graphics && !lib.any (d: d.bus or null == "usb") disks) {
               type = "usb";
               model = "none";
             };
