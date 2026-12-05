@@ -103,7 +103,7 @@ in {
             (o.postPatch or "")
             + ''
               substituteInPlace containments/homescreen/package/contents/ui/launcher/LauncherHome.qml \
-                --replace-fail @misc@ '${builtins.toJSON ["steam.desktop" "systemsettings.desktop" "org.kde.kdeconnect.app.desktop" "syncthing-ui.desktop" "thunar.desktop"]}' \
+                --replace-fail @misc@ '${builtins.toJSON ["steam.desktop" "systemsettings.desktop" "org.kde.kdeconnect.app.desktop" "syncthing-ui.desktop" "thunar.desktop" "llama-stop.desktop"]}' \
                 --replace-fail 'visible: Plasmoid.configuration.showRecent && count > 0' 'visible: false'
             '';
         });
@@ -346,6 +346,7 @@ in {
       })
       (webapp "YouTube" icons.youtube "--agent \"Mozilla/5.0 (Linux; Android 12) Cobalt/22.2.3-gold (PS4)\" https://www.youtube.com/tv")
       (tile "SteamOS" "steam" "${pkgs.jovianPackages.steamos-manager}/bin/steamosctl switch-to-game-mode")
+      (tile "llama-stop" "process-stop" "llama-stop")
     ];
   };
 }

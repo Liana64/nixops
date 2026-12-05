@@ -21,7 +21,6 @@
     PPSSPP = "ppsspp(qt|sdl)?";
     "Prism Launcher" = "prismlauncher";
     "Ace Combat 6" = "acecombat6";
-    Jellyfin = "\\.?jellyfin-desk.*";
   };
   vramLimitBytes = 2 * 1024 * 1024 * 1024;
 
