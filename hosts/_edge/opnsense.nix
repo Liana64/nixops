@@ -65,6 +65,7 @@ in {
       inherit name;
       inherit (cfg) uuid memoryGiB active;
       vcpus = 2;
+      graphics = true;
       iso = media.opnsense;
       disks = [
         {

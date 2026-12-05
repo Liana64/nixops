@@ -84,6 +84,7 @@ in {
     nics,
     iso ? null,
     devices ? {},
+    graphics ? false,
     active ? true,
   }: {
     inherit active;
@@ -125,11 +126,18 @@ in {
       devices =
         {
           emulator = "${pkgs.qemu_kvm}/bin/qemu-system-x86_64";
-          controller = {
-            type = "scsi";
-            model = "virtio-scsi";
-            driver.iothread = 1;
-          };
+          controller =
+            [
+              {
+                type = "scsi";
+                model = "virtio-scsi";
+                driver.iothread = 1;
+              }
+            ]
+            ++ lib.optional (!graphics) {
+              type = "usb";
+              model = "none";
+            };
           disk = map mkDisk disks ++ lib.optional (iso != null) (mkCdrom iso);
           interface = map mkNic nics;
           serial.type = "pty";
@@ -155,12 +163,14 @@ in {
               source = "/dev/urandom";
             };
           };
+          memballoon.model = "none";
+        }
+        // lib.optionalAttrs graphics {
           graphics = {
             type = "vnc";
             autoport = true;
           };
           video.model.type = "virtio";
-          memballoon.model = "none";
         }
         // devices;
     };
