@@ -50,11 +50,12 @@
         proxy = "http://127.0.0.1:\${PORT}";
         cmd = lib.concatStringsSep " " [
           "${gate}"
-          "${pkgsStable.llama-cpp-vulkan}/bin/llama-server"
+          "${pkgs.llama-cpp-vulkan}/bin/llama-server"
           "--host 127.0.0.1"
           "--port \${PORT}"
           "--no-webui"
           "-m ${modelDir}/${m.objectKey}"
+          "--device Vulkan0"
           "-ngl 99"
           "-fa on"
           "-ctk q8_0"
@@ -130,6 +131,10 @@ in {
       "llama-swap.yaml".content = llamaSwapConfig;
     };
   };
+
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "llama-stop" "exec ${pkgs.systemd}/bin/systemctl start llama-preempt.service")
+  ];
 
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
@@ -303,6 +308,7 @@ in {
             UMask = "0022";
             ExecStart = pkgs.writeShellScript "llama-preempt" ''
               rm -f ${wolWakeDir}/active
+              ${pkgs.systemd}/bin/systemctl kill --signal=SIGKILL llama-swap.service
               ${pkgs.systemd}/bin/systemctl stop --no-block llama-swap.service
             '';
           };
