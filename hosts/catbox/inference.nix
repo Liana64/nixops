@@ -115,6 +115,14 @@
       IPAddressAllow = ["127.0.0.1/32" home.hosts.tv];
     };
 in {
+  motd.status = [
+    ''
+      if systemctl -q is-active llama-swap.service; then
+        printf ' \e[32m●\e[0m inference active\n'
+      fi
+    ''
+  ];
+
   sops = {
     secrets = lib.genAttrs [
       "seaweedfs/catbox/access-key"
