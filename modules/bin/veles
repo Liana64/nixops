@@ -11,8 +11,10 @@ veles — transmit change sets between nix houses using patches
 
   veles init             snapshot the index of the current repo as the project's latest init
     --head               snapshot HEAD instead, ignoring staged changes
+  veles rebase           init, drop the project's patches, and reset work dirs on their next update
+    --head               as for init
   veles receive <name>   check out the latest init into ~/work/<name>
-  veles update           merge the latest init into the current work dir
+  veles update           merge the latest init into the current work dir, or reset it after a rebase
   veles deliver          emit a patch of work dir changes since the last delivery
   veles apply [patch]    apply a patch (default: oldest for this repo)
     -f, --finished       delete the patch once applied cleanly
@@ -117,6 +119,19 @@ cmd_init() {
   printf 'inited %s@%s\n' "$name" "$rev"
 }
 
+cmd_rebase() {
+  local name
+  cmd_init "$@"
+  name=$(basename "$PWD")
+  rm -f -- "$VELES_ROOT/patches/$name"/*.patch "$STATE/staged/$name"@*.patch "$STATE/failed/$name"
+  date +%Y%m%d-%H%M%S%N >"$VELES_ROOT/inits/$name/rebased"
+  printf 'rebased %s; work dirs reset on next update\n' "$name"
+}
+
+rebased_stamp() {
+  cat "$VELES_ROOT/inits/$1/rebased" 2>/dev/null || true
+}
+
 cmd_receive() {
   local name=$1 rev dest base
   check_name "$name"
@@ -130,20 +145,33 @@ cmd_receive() {
   git update-ref refs/veles/base "$base"
   git config veles.name "$name"
   git config veles.rev "$rev"
+  git config veles.rebased "$(rebased_stamp "$name")"
   printf 'received %s@%s -> %s\n' "$name" "$rev" "$dest"
 }
 
 cmd_update() {
-  local name rev latest wip new out delivered rc=0
+  local name rev latest stamp seen wip new out delivered rc=0
   enter_work
   name=$(git config veles.name)
   rev=$(git config veles.rev)
   latest=$(latest_rev "$name")
-  [ "$latest" != "$rev" ] || { printf 'already at %s\n' "$rev"; return; }
+  stamp=$(rebased_stamp "$name")
+  seen=$(git config --default '' veles.rebased)
+  [ "$latest" != "$rev" ] || [ "$stamp" != "$seen" ] || { printf 'already at %s\n' "$rev"; return; }
   git add --all
   wip=$(git write-tree)
   git update-ref refs/veles/wip "$wip"
   new=$(tree_of "$VELES_ROOT/inits/$name/$latest")
+  if [ "$stamp" != "$seen" ]; then
+    git read-tree --reset -u "$new"
+    git clean -fdq
+    git update-ref refs/veles/base "$new"
+    git update-ref -d refs/veles/delivered 2>/dev/null || true
+    git config veles.rev "$latest"
+    git config veles.rebased "$stamp"
+    printf 'reset %s to %s, pre-reset state kept at refs/veles/wip\n' "$name" "$latest"
+    return
+  fi
   out=$(git merge-tree --write-tree --name-only --no-messages \
     --merge-base=refs/veles/base "$wip" "$new") || rc=$?
   [ "$rc" -le 1 ] || die "merge failed"
@@ -370,6 +398,7 @@ cmd_prune() {
 main() {
   case "${1:-}" in
     init) shift; cmd_init "$@" ;;
+    rebase) shift; cmd_rebase "$@" ;;
     receive) [ $# -eq 2 ] || { usage >&2; exit 1; }; cmd_receive "$2" ;;
     update) cmd_update ;;
     deliver) cmd_deliver ;;
