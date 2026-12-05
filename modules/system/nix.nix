@@ -29,7 +29,7 @@
     systemd.services.nix-optimise.serviceConfig = maintenance;
 
     nix = let
-      flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
+      flakeInputs = lib.filterAttrs (_: lib.isType "flake") (removeAttrs inputs ["self"]);
       gib = n: n * 1024 * 1024 * 1024;
     in {
       optimise.automatic = true;
