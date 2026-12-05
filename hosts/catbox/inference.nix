@@ -14,7 +14,15 @@
   wolWakeDir = "/run/${wolWake}";
   internalPort = home.aiPort + 1;
   sunshinePort = toString config.services.sunshine.settings.port;
-  gameProcs = "reaper|retrodeck|\\.?pcsx2-qt.*|ppsspp(qt|sdl)?|prismlauncher|acecombat6";
+  blockInference = {
+    "Steam game" = "reaper";
+    RetroDECK = "retrodeck";
+    PCSX2 = "\\.?pcsx2-qt.*";
+    PPSSPP = "ppsspp(qt|sdl)?";
+    "Prism Launcher" = "prismlauncher";
+    "Ace Combat 6" = "acecombat6";
+    Jellyfin = "\\.?jellyfin-desk.*";
+  };
   vramLimitBytes = 2 * 1024 * 1024 * 1024;
 
   models = {
@@ -59,21 +67,28 @@
       models;
   };
 
+  tvOn = pkgs.writeShellScript "tv-on" ''
+    case $(${pkgs.curl}/bin/curl -fsS -m 1 "http://${home.hosts.tv}:${toString home.tvPort}/query/device-info" || true) in
+      *"<power-mode>PowerOn</power-mode>"*) exit 0 ;;
+    esac
+    exit 1
+  '';
+
   checkActivity = checkVram:
     pkgs.writeShellScript "llama-check-activity" ''
       set -euo pipefail
-      tv_info=$(${pkgs.curl}/bin/curl -fsS -m 1 "http://${home.hosts.tv}:${toString home.tvPort}/query/device-info" || true)
-      case $tv_info in
-        *"<power-mode>PowerOn</power-mode>"*) echo "busy: TV PowerOn"; exit 1 ;;
-      esac
+      if ${tvOn} && ! ${pkgs.procps}/bin/pgrep -x '\.?plasmashell.*' >/dev/null; then
+        echo "busy: TV PowerOn outside Plasma"
+        exit 1
+      fi
       sun=$(${pkgs.curl}/bin/curl -fsS -m 1 "http://127.0.0.1:${sunshinePort}/serverinfo" || true)
       case $sun in
         *SERVER_BUSY*) echo "busy: Sunshine active"; exit 1 ;;
       esac
-      if ${pkgs.procps}/bin/pgrep -ix '${gameProcs}' >/dev/null; then
-        echo "busy: game process running"
-        exit 1
-      fi
+      ${lib.concatLines (lib.mapAttrsToList (name: re: ''
+          if ${pkgs.procps}/bin/pgrep -ix '${re}' >/dev/null; then echo "busy: ${name}"; exit 1; fi
+        '')
+        blockInference)}
       ${lib.optionalString checkVram ''
         for f in /sys/class/drm/card*/device/mem_info_vram_used; do
           [ -r "$f" ] || continue
@@ -328,6 +343,7 @@ in {
           if [ -n "$(${pkgs.iproute2}/bin/ss -Htn state established '( sport = :22 )')" ]; then
             exit 0
           fi
+          ! ${tvOn} || exit 0
           ${checkActivity true} >/dev/null || exit 0
           echo "idle after WoL wake, suspending"
           exec ${pkgs.systemd}/bin/systemctl suspend
