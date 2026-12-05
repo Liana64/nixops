@@ -9,7 +9,8 @@ usage() {
   cat <<'EOF'
 veles — transmit change sets between nix houses using patches
 
-  veles init             snapshot HEAD of the current repo as the project's latest init
+  veles init             snapshot the index of the current repo as the project's latest init
+    --head               snapshot HEAD instead, ignoring staged changes
   veles receive <name>   check out the latest init into ~/work/<name>
   veles update           merge the latest init into the current work dir
   veles deliver          emit a patch of work dir changes since the last delivery
@@ -80,20 +81,32 @@ work_tree() {
 }
 
 cmd_init() {
-  local name rev dir stage origin p
+  local head='' arg name tree rev dir stage origin p
+  for arg; do
+    case $arg in
+      --head) head=1 ;;
+      *) die "unknown init flag: $arg" ;;
+    esac
+  done
   enter_top
   name=$(basename "$PWD")
   check_name "$name"
-  rev=$(git rev-parse --short HEAD)
+  if [ -n "$head" ]; then
+    tree=$(git rev-parse 'HEAD^{tree}')
+    git diff --quiet HEAD || printf 'veles: uncommitted changes are not included\n' >&2
+  else
+    tree=$(git write-tree)
+    git diff --quiet || printf 'veles: unstaged changes are not included\n' >&2
+  fi
+  rev=$(git rev-parse --short "$tree")
   dir="$VELES_ROOT/inits/$name"
   for p in "$VELES_ROOT" "$VELES_ROOT/inits" "$dir" "$dir/$rev"; do
     [ ! -L "$p" ] || die "refusing symlink: $p"
   done
-  git diff --quiet HEAD || printf 'veles: uncommitted changes are not included\n' >&2
   if [ ! -d "$dir/$rev" ]; then
     mkdir -p "$dir"
     stage=$(mktemp -d "$dir/.$rev.XXXXXX")
-    git archive HEAD | tar -x -C "$stage"
+    git archive "$tree" | tar -x -C "$stage"
     mv "$stage" "$dir/$rev"
   fi
   ln -sfn "$rev" "$dir/latest"
@@ -199,8 +212,8 @@ cmd_apply() {
   fi
   rev=$(basename "$patch" .patch)
   rev=${rev##*-}
-  [ "$(git rev-parse --verify --quiet "$rev^{commit}")" = "$(git rev-parse HEAD)" ] \
-    || printf 'veles: patch base %s != HEAD, 3-way merging\n' "$rev" >&2
+  [ "$(git rev-parse --verify --quiet "$rev^{tree}")" = "$(git write-tree)" ] \
+    || printf 'veles: patch base %s != index, 3-way merging\n' "$rev" >&2
   printf '%s\n' "$patch"
   sha256sum "$snapshot"
   git apply --stat --summary "$snapshot"
@@ -273,7 +286,11 @@ accept_project() (
   }
   repo=$(cat "$STATE/origins/$name") || fail "no origin recorded"
   cd "$repo" || fail "$repo unreachable from veles-accept"
-  [ -z "$(git status --porcelain)" ] || fail "$repo has uncommitted changes"
+  git diff --quiet || fail "$repo has unstaged changes"
+  base=${1##*-}
+  base=${base%.patch}
+  git diff --cached --quiet || [ "$(git write-tree)" = "$(git rev-parse --verify --quiet "$base^{tree}")" ] \
+    || fail "$repo index differs from $base"
   for f; do
     if ! git apply --3way "$f"; then
       [ -n "$(git ls-files --unmerged)" ] || fail "${f##*@} does not apply to $repo"
@@ -352,7 +369,7 @@ cmd_prune() {
 
 main() {
   case "${1:-}" in
-    init) cmd_init ;;
+    init) shift; cmd_init "$@" ;;
     receive) [ $# -eq 2 ] || { usage >&2; exit 1; }; cmd_receive "$2" ;;
     update) cmd_update ;;
     deliver) cmd_deliver ;;
