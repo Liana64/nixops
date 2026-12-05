@@ -32,11 +32,16 @@
     else exec ${steamosctl} switch-to-game-mode
     fi
   '';
+  steamMenu = "${pkgs.systemd}/bin/systemctl start steam-menu.service";
   shortcut = name: "${pkgs.systemd}/bin/busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component invokeShortcut s '${name}'";
+  homeKey = pkgs.writeShellScript "home-key" ''
+    ${preempt}
+    if ${gaming}; then exec ${steamMenu}; fi
+  '';
   menu = pkgs.writeShellScript "menu" ''
     ${preempt}
     if ${gaming}
-    then exec ${pkgs.systemd}/bin/systemctl start steam-menu.service
+    then exec ${steamMenu}
     else exec ${shortcut "Toggle Bigscreen Home Overlay"}
     fi
   '';
@@ -44,9 +49,8 @@
     ${preempt}
     exec ${shortcut "Toggle Bigscreen Settings"}
   '';
-  flircPreempt = pkgs.writeShellScript "flirc-preempt" "${preempt}";
   flircKeys = pkgs.writeText "flirc-keys.conf" ''
-    KEY_HOMEPAGE 1 ${flircPreempt}
+    KEY_HOMEPAGE 1 ${homeKey}
     KEY_PROG1 1 ${sessionToggle}
     KEY_PROG2 1 ${menu}
     KEY_PROG3 1 ${settingsShortcut}
