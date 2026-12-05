@@ -4,11 +4,12 @@ _nh verb host local:
     [ -n "{{ verb }}" ] || exit 0
     h={{ host }}
     b=
-    read -r sys cache <<EOF
-    $(nix eval --raw "{{ nixops_path }}#nixosConfigurations.${h:-$(hostname)}.config" --apply 'c: "${c.nixpkgs.hostPlatform.system} ${toString (c.nix.settings.extra-substituters or [])}"')
-    EOF
-    [ "$sys" = x86_64-linux ] && [ -z "{{ local }}" ] && b={{ m1 }}
-    [ -z "$h" ] && [ -n "$b" ] && ! curl -sfm 2 -o /dev/null "$cache/nix-cache-info" && b= && echo "nix-cache unreachable, building locally" >&2
+    # read -r sys cache <<EOF
+    # $(nix eval --raw "{{ nixops_path }}#nixosConfigurations.${h:-$(hostname)}.config" --apply 'c: "${c.nixpkgs.hostPlatform.system} ${toString (c.nix.settings.extra-substituters or [])}"')
+    # EOF
+    # [ "$sys" = x86_64-linux ] && [ -z "{{ local }}" ] && b={{ m1 }}
+    # [ -z "$h" ] && [ -n "$b" ] && ! curl -sfm 2 -o /dev/null "$cache/nix-cache-info" && b= && echo "nix-cache unreachable, building locally" >&2
+    [ -n "$h" ] && [ -z "{{ local }}" ] && nix eval --json "{{ nixops_path }}#builders.m1" | jq -e --arg h "$h" 'any(. == $h)' >/dev/null && b={{ m1 }}
     set -- {{ nixops_path }} --diff always
     [ -n "$h" ] && set -- "$@" -H "$h" --target-host "{{ user }}@$h.{{ mgmt }}" && [ -z "{{ local }}" ] && b=${b:-{{ user }}@$h.{{ mgmt }}}
     [ -n "$b" ] && set -- "$@" --build-host "$b" --use-substitutes

@@ -66,17 +66,24 @@
     documentation.man.cache.enable = true;
   };
 
-  flake.modules.nixos.nixCache = {...}: {
+  flake.modules.nixos.nixCache = {
+    config,
+    inputs,
+    lib,
+    ...
+  }: {
+    nix.settings.extra-trusted-public-keys =
+      lib.mkIf (lib.elem config.networking.hostName inputs.self.builders.m1) [inputs.self.keys.nixBuilder.m1];
     # let
     #   inherit (inputs.self.network) cluster;
     # in
-    nix.settings = {
-      # extra-substituters = ["http://${cluster.hosts.m1}:${toString cluster.atticPort}/${cluster.atticCache}"];
-      extra-trusted-public-keys = [
-        # "nix-cache:wnijbSpDYnfK/YTwUZg56MEOPNU48zUOyjDKXDnK6Ds="
-        "m1-1:Ch8uFRHh+boo9N/i897dq7JogITyh87joo1OAAzoN8c="
-      ];
-    };
+    # nix.settings = {
+    #   extra-substituters = ["http://${cluster.hosts.m1}:${toString cluster.atticPort}/${cluster.atticCache}"];
+    #   extra-trusted-public-keys = [
+    #     "nix-cache:wnijbSpDYnfK/YTwUZg56MEOPNU48zUOyjDKXDnK6Ds="
+    #     "m1-1:Ch8uFRHh+boo9N/i897dq7JogITyh87joo1OAAzoN8c="
+    #   ];
+    # };
   };
 
   flake.modules.nixos.remoteBuilds = {...}: {

@@ -93,6 +93,11 @@
     ];
   laptop = workstation ++ ["frameworkHardware" "laptop"];
 
+  builders = {
+    m1 = ["catbox"];
+    self = ["framework" "m1" "n1" "n2" "n3" "offsite-1" "oob" "portable"];
+  };
+
   hosts = {
     framework = {
       system = "x86_64-linux";
@@ -199,6 +204,7 @@
     };
 in {
   flake.nixosConfigurations = lib.mapAttrs mkNixos hosts;
+  flake.builders = assert lib.sort lib.lessThan (lib.concatLists (lib.attrValues builders)) == lib.attrNames hosts; builders;
   flake.homeConfigurations =
     lib.mapAttrs' (name: h: lib.nameValuePair "${user.name}@${name}" (mkHome h))
     (lib.filterAttrs (_: h: h.home or true) hosts);

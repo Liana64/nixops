@@ -8,6 +8,7 @@
     ];
     hosts.m1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVbfbtER3foygqQS+WfewJ3LaGNtc1PRossXVAIilG3";
     # nixBuilder.framework = "TODO";
+    nixBuilder.m1 = "m1-1:Ch8uFRHh+boo9N/i897dq7JogITyh87joo1OAAzoN8c=";
     wireguard = {
       offsite = {
         offsite-1 = "TODO";
