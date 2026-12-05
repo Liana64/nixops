@@ -635,11 +635,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796354049,
-        "narHash": "sha256-25MIUJGetCdyM/NfeNb4hCOIxjtFcUeyG5bohb0D0ZQ=",
+        "lastModified": 1796488008,
+        "narHash": "sha256-lsMUDEcW9yKK11SPyjHxhKRbRGAphhrQJ5CBqbM3etA=",
         "ref": "refs/heads/main",
-        "rev": "1cb6a95c436adf619939ab43c7cd3075b6ccf1bc",
-        "revCount": 82,
+        "rev": "d8ec2454cb068c1eaa75865d95909d5ea23784b4",
+        "revCount": 84,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/secrets.git"
       },

@@ -9,6 +9,14 @@ firmware:
     -fwupdmgr refresh
     fwupdmgr update
 
+# Wake catbox
+[group('hardware')]
+catbox-on:
+    #!/usr/bin/env sh
+    set -eu
+    set -- $(nix eval --raw {{ nixops_path }}#network.home --apply 'h: "${h.hosts.catbox} ${h.macs.catbox}"')
+    nix run nixpkgs#wakeonlan -- -i "$1" "$2"
+
 # Report SMART health
 [group('hardware')]
 smart:
