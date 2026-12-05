@@ -36,7 +36,7 @@
     {
       id = 1;
       path = "/tank/cluster/media";
-      squash = "Root_Squash";
+      squash = "All_Squash";
       uid = 2000;
       access = "RW";
     }
