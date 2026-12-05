@@ -42,7 +42,24 @@
 
         users.users.${user.name}.extraGroups = ["libvirtd"];
 
+        security.lockKernelModules = true;
+
         boot = {
+          kernelModules = [
+            "bridge"
+            "configfs"
+            "fuse"
+            "ip6t_rpfilter"
+            "ipt_rpfilter"
+            "nft_compat"
+            "tap"
+            "tun"
+            "vhost_net"
+            "xt_conntrack"
+            "xt_pkttype"
+            "xt_tcpudp"
+            "zram"
+          ];
           supportedFilesystems = ["zfs"];
           zfs.devNodes = "/dev/disk/by-id";
           zfs.forceImportRoot = false;

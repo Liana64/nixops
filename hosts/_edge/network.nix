@@ -11,7 +11,7 @@ in {
   networking.useNetworkd = true;
   services.resolved.enable = true;
 
-  boot.kernelModules = ["thunderbolt-net"];
+  boot.kernelModules = ["bonding" "thunderbolt-net" "tls"];
 
   systemd.network = let
     rename = mac: name: {
