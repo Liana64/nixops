@@ -57,24 +57,11 @@
   '';
   flirc = ''ATTRS{idVendor}=="20a0", ATTRS{idProduct}=="0006"'';
   wolWakeDir = "/run/wol-wake";
-  wakeCounts = ''
-    read_count() {
+  nicCount = ''
+    nic_count() {
       c=
-      [ -r "$1" ] && read -r c <"$1" || true
+      read -r c </sys/class/net/enp7s0/device/power/wakeup_active_count || true
       printf '%s\n' "''${c:-0}"
-    }
-    nic_count() { read_count /sys/class/net/enp7s0/device/power/wakeup_count; }
-    flirc_count() {
-      for d in /sys/bus/usb/devices/*; do
-        [ -r "$d/idVendor" ] && [ -r "$d/idProduct" ] || continue
-        read -r v <"$d/idVendor" || continue
-        read -r p <"$d/idProduct" || continue
-        if [ "$v:$p" = "20a0:0006" ]; then
-          read_count "$d/power/wakeup_count"
-          return
-        fi
-      done
-      echo 0
     }
   '';
   wolWakeServiceConfig =
@@ -225,9 +212,9 @@ in {
       before = ["sleep.target"];
       script = ''
         set -eu
-        ${wakeCounts}
+        ${nicCount}
         rm -f ${wolWakeDir}/active
-        printf '%s %s\n' "$(nic_count)" "$(flirc_count)" >${wolWakeDir}/pre
+        nic_count >${wolWakeDir}/pre
       '';
       serviceConfig = wolWakeServiceConfig;
     };
@@ -236,16 +223,16 @@ in {
       wantedBy = ["multi-user.target" "suspend.target"];
       after = ["suspend.target"];
       before = ["tv-wake.service"];
+      restartIfChanged = false;
       script = ''
         set -eu
-        ${wakeCounts}
+        ${nicCount}
         if [ -r ${wolWakeDir}/pre ]; then
-          read -r nic_pre flirc_pre <${wolWakeDir}/pre
+          read -r nic_pre <${wolWakeDir}/pre
           rm -f ${wolWakeDir}/pre
           nic_post=$(nic_count)
-          flirc_post=$(flirc_count)
-          echo "resume: enp7s0 $nic_pre->$nic_post flirc $flirc_pre->$flirc_post"
-          if [ "$nic_post" -gt "$nic_pre" ] && [ "$flirc_post" -eq "$flirc_pre" ]; then
+          echo "resume: enp7s0 $nic_pre->$nic_post"
+          if [ "$nic_post" -gt "$nic_pre" ]; then
             printf 'resume\n' >${wolWakeDir}/active
           else
             rm -f ${wolWakeDir}/active
