@@ -86,7 +86,7 @@
     # };
   };
 
-  flake.modules.nixos.remoteBuilds = {...}: {
+  flake.modules.nixos.remoteBuilds = {inputs, ...}: {
     # let
     #   inherit (inputs.self) keys;
     #   m1 = inputs.self.network.mgmt.hosts.m1;
@@ -117,6 +117,7 @@
         # builders-use-substitutes = true;
         max-jobs = 1;
         cores = 6;
+        extra-trusted-public-keys = [inputs.self.keys.nixBuilder.m1];
       };
     };
   };
