@@ -21,11 +21,10 @@
   libxrandr,
 }: let
   pname = "fluxer";
-  version = "2026.1108.50402";
+  version = "2026.1206.41017";
   appimage = fetchurl {
-    url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/${version}/appimage";
-    name = "fluxer-${version}.AppImage";
-    hash = "sha256-01Z6VWvA0IOdpiWODpHUkcDRuoSNKek7h7eWyDi2JUM=";
+    url = "https://github.com/fluxerapp/fluxer/releases/download/fluxer-desktop-stable%40${version}/Fluxer-${version}-linux-x86_64.AppImage";
+    hash = "sha256-ITPctJfYit8gY6al/NiEZHQfD2d2fcqbOpz57QUh5Do=";
   };
 in
   stdenv.mkDerivation {
