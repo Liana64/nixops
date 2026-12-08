@@ -199,6 +199,7 @@ in {
       "d /home/home/.config/cecd - home users -"
       "L+ /home/home/.config/cecd/config.d/nixos.toml - - - - ${(pkgs.formats.toml {}).generate "cecd.toml" {
         osd_name = "catbox";
+        wake_tv = false;
         suspend_tv = true;
         allow_standby = false;
       }}"
