@@ -1,19 +1,23 @@
 {
   config,
   inputs,
+  lib,
   user,
   ...
 }: let
   inherit (inputs.self.network) offsite;
   addr = offsite.hosts.offsite-1-unlock;
   link = "wg-unlock";
-  credential = "network.wireguard.private.${link}";
-  key = "/etc/${link}.key";
+  kinds = ["key" "psk"];
+  credential = kind: "network.wireguard.${kind}.${link}";
+  file = kind: "/etc/${link}.${kind}";
   networkctl = "${config.boot.initrd.systemd.package}/bin/networkctl";
 in {
   boot.initrd = {
     availableKernelModules = ["virtio_pci" "virtio_net" "wireguard"];
-    secrets.${key} = "/persist/etc/initrd/${link}.key";
+    secrets =
+      {"/etc/systemd/network/20-${link}.netdev.d/port.conf" = "/persist/etc/initrd/wg-port.conf";}
+      // lib.listToAttrs (map (kind: lib.nameValuePair (file kind) "/persist/etc/initrd/${link}.${kind}") kinds);
 
     network = {
       enable = true;
@@ -44,12 +48,12 @@ in {
             Name = link;
           };
           wireguardConfig = {
-            PrivateKey = "@${credential}";
-            ListenPort = offsite.port;
+            PrivateKey = "@${credential "key"}";
           };
           wireguardPeers = [
             {
               PublicKey = inputs.self.keys.wireguard.offsite.framework;
+              PresharedKey = "@${credential "psk"}";
               AllowedIPs = ["${offsite.hosts.framework}/32"];
             }
           ];
@@ -63,7 +67,7 @@ in {
       services = {
         systemd-networkd = {
           after = ["initrd-nixos-copy-secrets.service"];
-          serviceConfig.LoadCredential = "${credential}:${key}";
+          serviceConfig.LoadCredential = map (kind: "${credential kind}:${file kind}") kinds;
         };
         sshd = {
           unitConfig.StartLimitIntervalSec = 0;

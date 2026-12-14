@@ -11,10 +11,10 @@
     nixBuilder.m1 = "m1-1:Ch8uFRHh+boo9N/i897dq7JogITyh87joo1OAAzoN8c=";
     wireguard = {
       offsite = {
-        offsite-1 = "TODO";
-        offsite-1-unlock = "TODO";
-        framework = "TODO";
-        opnsense = "TODO";
+        offsite-1 = "o1Xq0nlx/fQA4I9Q5uXqPPFNEH0ob57ITSR1vqDHayM=";
+        offsite-1-unlock = "vLc/A2VcEaIkIWkOgXgJrOaoa+PtQhsIwRql2MPdXRI=";
+        framework = "jyMBJSfpU3zob0et3zq0ATSTpDWivKzhCp+VBUXgPG8=";
+        opnsense = "kuAdm0A0RUIGdnXkjaMfI+cBzzclBUJXq76DCsY0Q2o=";
       };
       home.opnsense = "10x88z88CTIbcM+q+c39BZWqzg3hb8o7Z0xzffEfuHw=";
     };

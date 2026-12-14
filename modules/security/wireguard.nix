@@ -8,9 +8,13 @@
     hardening,
     ...
   }: let
-    inherit (inputs.self.network) wg0;
+    inherit (inputs.self.network) wg0 offsite;
     peer = inputs.self.keys.wireguard.home.opnsense;
     secret = name: config.sops.placeholder."network/wireguard/${name}";
+    mark = toString 51820;
+    offsitePeers = ["offsite-1" "offsite-1-unlock"];
+    offsiteSecret = name: "network/wireguard/offsite/${name}";
+    offsitePlaceholder = name: config.sops.placeholder.${offsiteSecret name};
     wireguardConfigFile = config.sops.templates."wg0.conf".path;
     trustedNetworksFile = "/var/secrets/wireguard/trusted-networks";
 
@@ -37,6 +41,7 @@
         Address = ${wg0.hosts.${config.networking.hostName}}/32
         DNS = ${wg0.gateway}
         PrivateKey = ${secret "private-key"}
+        FwMark = ${mark}
 
         [Peer]
         PublicKey = ${peer}
@@ -44,6 +49,27 @@
         Endpoint = ${secret "endpoint"}
         AllowedIPs = 0.0.0.0/0, ::/0
       '';
+
+      sops.secrets = lib.genAttrs (map offsiteSecret (["private-key" "endpoint" "port"] ++ map (p: "${p}.psk") offsitePeers)) (_: {});
+
+      sops.templates."wg-offsite.conf".content =
+        ''
+          [Interface]
+          Address = ${offsite.hosts.${config.networking.hostName}}/32
+          PrivateKey = ${offsitePlaceholder "private-key"}
+          FwMark = ${mark}
+        ''
+        + lib.concatMapStrings (name: ''
+
+          [Peer]
+          PublicKey = ${inputs.self.keys.wireguard.offsite.${name}}
+          PresharedKey = ${offsitePlaceholder "${name}.psk"}
+          Endpoint = ${offsitePlaceholder "endpoint"}:${offsitePlaceholder "port"}
+          AllowedIPs = ${offsite.hosts.${name}}/32
+        '')
+        offsitePeers;
+
+      networking.wg-quick.interfaces.wg-offsite.configFile = config.sops.templates."wg-offsite.conf".path;
 
       # After spending a lot of time troubleshooting issues with wireguard that only seemed
       # to affect the linux clients, it turns out that you need to reload the wireguard server
@@ -83,7 +109,7 @@
           };
       };
 
-      networking.networkmanager.unmanaged = ["interface-name:wg0"];
+      networking.networkmanager.unmanaged = ["interface-name:wg0" "interface-name:wg-offsite"];
 
       # Manual VPN toggle for waybar — wg-quick directly so it mirrors the dispatcher.
       systemd.services.vpn-toggle = {

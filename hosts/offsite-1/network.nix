@@ -15,6 +15,9 @@
   admins = [offsite.hosts.framework];
   subscribers = admins ++ [offsite.hosts.opnsense];
   addr = offsite.hosts.${config.networking.hostName};
+  psk = name: "network/wireguard/${name}.psk";
+  port = config.sops.placeholder."network/wireguard/port";
+  portNft = config.sops.templates."wg-port.nft".path;
 
   egress = {
     systemd-resolve = "tcp dport 853";
@@ -31,12 +34,14 @@ in {
       tables.filter = {
         family = "inet";
         content = ''
+          include "${portNft}"
+
           chain input {
             type filter hook input priority filter; policy drop;
             ct state established,related accept
             ct state invalid drop
             iif lo accept
-            iifname "${wan}" udp dport ${toString offsite.port} accept
+            iifname "${wan}" udp dport $wgport accept
             iifname "wg0" meta l4proto { icmp, ipv6-icmp } accept
             iifname "wg0" ip saddr { ${lib.concatStringsSep ", " admins} } tcp dport { 22, 2222, 3000 } accept
             iifname "wg0" ip saddr { ${lib.concatStringsSep ", " (subscribers ++ cluster.nodes)} } tcp dport 2586 accept
@@ -53,7 +58,7 @@ in {
             ct state invalid drop
             oif lo accept
             oifname "wg0" accept
-            oifname "${wan}" udp sport ${toString offsite.port} accept
+            oifname "${wan}" udp sport $wgport accept
             oifname "${wan}" udp sport 68 udp dport 67 accept
             ${lib.concatStrings (lib.mapAttrsToList (user: rule: ''
               oifname "${wan}" meta skuid ${user} ${rule} accept
@@ -83,11 +88,32 @@ in {
     };
   };
 
-  sops.secrets."network/wireguard/offsite-1.key" = {
+  sops.secrets = lib.genAttrs (["network/wireguard/offsite-1.key" "network/wireguard/port"] ++ map psk (lib.attrNames peers)) (_: {
     owner = "systemd-network";
     mode = "0400";
     restartUnits = ["systemd-networkd.service"];
+  });
+
+  sops.templates = {
+    "wg-port.nft" = {
+      content = "define wgport = ${port}\n";
+      restartUnits = ["nftables.service"];
+    };
+    "wg-port.netdev" = {
+      content = ''
+        [WireGuard]
+        ListenPort = ${port}
+      '';
+      owner = "systemd-network";
+      restartUnits = ["systemd-networkd.service"];
+    };
   };
+
+  networking.nftables.preCheckRuleset = ''
+    sed 's|include "${portNft}"|define wgport = 1|' -i ruleset.conf
+  '';
+
+  environment.etc."systemd/network/20-wg0.netdev.d/port.conf".source = config.sops.templates."wg-port.netdev".path;
 
   boot.kernelModules = ["wireguard"];
 
@@ -110,12 +136,12 @@ in {
       };
       wireguardConfig = {
         PrivateKeyFile = config.sops.secrets."network/wireguard/offsite-1.key".path;
-        ListenPort = offsite.port;
         RouteTable = "main";
       };
       wireguardPeers =
         lib.mapAttrsToList (name: allowed: {
           PublicKey = keys.${name};
+          PresharedKeyFile = config.sops.secrets.${psk name}.path;
           AllowedIPs = allowed;
         })
         peers;

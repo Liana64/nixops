@@ -134,7 +134,7 @@
       home = false;
     };
     offsite-1 = {
-      system = "aarch64-linux";
+      system = "x86_64-linux";
       aspects = server ++ ["auditd" "impermanence"];
       home = false;
     };
@@ -185,7 +185,7 @@
       specialArgs = {inherit inputs hardening user flakePath;};
       modules =
         lib.attrVals aspects config.flake.modules.nixos
-        ++ ["${self}/hosts/${name}/options.nix"]
+        ++ ["${self}/hosts/${name}/options.nix" {nixpkgs.hostPlatform = system;}]
         ++ lib.optionals home [
           home-manager.nixosModules.home-manager
           {

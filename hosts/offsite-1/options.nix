@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  pkgs,
   user,
   ...
 }: let
@@ -19,20 +20,29 @@ in {
     ./watchdog.nix
   ];
 
-  nixpkgs.hostPlatform = "aarch64-linux";
   impermanence = true;
   sops.age.keyFile = "/persist/var/lib/sops-nix/key.txt";
   users.users.root.hashedPassword = "!";
 
   boot = {
-    loader = {
-      systemd-boot = {
-        enable = true;
-        editor = false;
-        configurationLimit = 10;
+    loader =
+      if pkgs.stdenv.hostPlatform.isx86_64
+      then {
+        grub = {
+          enable = true;
+          efiSupport = true;
+          efiInstallAsRemovable = true;
+          configurationLimit = 10;
+        };
+      }
+      else {
+        systemd-boot = {
+          enable = true;
+          editor = false;
+          configurationLimit = 10;
+        };
+        efi.canTouchEfiVariables = false;
       };
-      efi.canTouchEfiVariables = false;
-    };
     initrd = {
       systemd.enable = true;
       availableKernelModules = ["virtio_scsi" "sd_mod"];

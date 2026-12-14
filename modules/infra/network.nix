@@ -67,7 +67,6 @@
     };
     offsite = lan {
       subnet = "172.16.150.0/24";
-      port = 51820;
       unlockPort = 2134;
       hosts = {
         offsite-1 = "172.16.150.1";

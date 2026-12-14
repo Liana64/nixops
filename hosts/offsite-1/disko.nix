@@ -1,8 +1,9 @@
 # Layout:
 #   /             tmpfs             (ephemeral)
 #   /dev/sda
-#     ├─ p1  ESP    512M  vfat → /boot
-#     └─ p2  luks   rest
+#     ├─ p1  bios   1M    grub core (x86 BIOS)
+#     ├─ p2  ESP    512M  vfat → /boot
+#     └─ p3  luks   rest
 #         └─ btrfs
 #             ├─ /@nix      → /nix
 #             ├─ /@persist  → /persist
@@ -20,8 +21,13 @@
       content = {
         type = "gpt";
         partitions = {
-          ESP = {
+          bios = {
             priority = 1;
+            size = "1M";
+            type = "EF02";
+          };
+          ESP = {
+            priority = 2;
             size = "512M";
             type = "EF00";
             content = {
