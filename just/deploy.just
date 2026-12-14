@@ -70,7 +70,7 @@ install host ip *args: _lock-check (prebuild host) (_silence host "1h" "install"
     set -eu
     d={{ invocation_directory() }}
     die() { echo "$*" >&2; exit 1; }
-    k=$d/var/lib/sops-nix/key.txt
+    k=$d$(nix eval --raw {{ nixops_path }}#nixosConfigurations.{{ host }}.config.sops.age.keyFile)
     [ -f "$k" ] || die "missing $k"
     c=
     set -- {{ args }}
