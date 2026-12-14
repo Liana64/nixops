@@ -12,7 +12,7 @@
   tv = pkgs.writeShellScriptBin "tv" ''
     ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "http://${home.hosts.tv}:${toString home.tvPort}/$1"; }
     case $1 in
-      on) ${preempt}; ecp keypress/PowerOn && ecp launch/tvinput.hdmi1 ;;
+      on) ${preempt}; ecp keypress/PowerOn ;;
       off) ecp keypress/PowerOff ;;
       *) ecp "$1" ;;
     esac
@@ -98,6 +98,11 @@ in {
       jellyfin-desktop = prev.jellyfin-desktop.overrideAttrs (o: {
         cmakeFlags = (o.cmakeFlags or []) ++ ["-DENABLE_CEC=OFF"];
         patches = (o.patches or []) ++ [../../patches/0007-jellyfin-desktop-raise-window.patch];
+      });
+      jovianPackages = prev.jovianPackages.overrideScope (_: p: {
+        cecd = p.cecd.overrideAttrs (o: {
+          patches = (o.patches or []) ++ [../../patches/0008-cecd-wake-honors-wake-tv.patch];
+        });
       });
     })
   ];

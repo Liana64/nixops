@@ -21,10 +21,10 @@ in {
     edid.packages = [
       (pkgs.runCommand "edid-tcl-65s555" {} "install -Dm444 ${./data/tcl-65s555.bin} $out/lib/firmware/edid/tcl-65s555.bin")
     ];
-    outputs."HDMI-A-1" = {
+    outputs = lib.genAttrs ["DP-3" "HDMI-A-1"] (_: {
       edid = "tcl-65s555.bin";
       mode = "e";
-    };
+    });
   };
 
   nixpkgs.overlays = [

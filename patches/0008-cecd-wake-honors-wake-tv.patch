@@ -1,0 +1,14 @@
+--- a/cecd/src/system.rs
++++ b/cecd/src/system.rs
+@@ -649,9 +649,10 @@
+
+     pub(crate) async fn wake_all(&self) {
+         let mut system = self.lock().await;
++        let wake_tv = system.config.wake_tv;
+         system
+             .send_message(SystemMessage::Wake {
+-                wake_tv: true,
++                wake_tv,
+                 from_standby: false,
+             })
+             .await;
