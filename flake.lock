@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796691268,
-        "narHash": "sha256-Us0XuNtRiVxeT7ebb8b4ubUzQxVM4gjUdNhUKtp88O8=",
+        "lastModified": 1796998876,
+        "narHash": "sha256-31/ysU63XyfBH6MFnlwrUPcrBJVBP/ihM2gUgoOFTmA=",
         "ref": "refs/heads/main",
-        "rev": "0e26bfd2db9506514dc545adf3f47e8ac6678a7e",
-        "revCount": 19,
+        "rev": "a9a3826dadb792a6f00183487f483d68ea642271",
+        "revCount": 21,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/agentic.git"
       },
@@ -635,11 +635,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796488008,
-        "narHash": "sha256-lsMUDEcW9yKK11SPyjHxhKRbRGAphhrQJ5CBqbM3etA=",
+        "lastModified": 1797217060,
+        "narHash": "sha256-5OJhymmzjjZmi9LJLlAip2KUjHNAxOHtjIoi3ekA8nM=",
         "ref": "refs/heads/main",
-        "rev": "d8ec2454cb068c1eaa75865d95909d5ea23784b4",
-        "revCount": 84,
+        "rev": "0d3a44c1af59d4bda2f58292dc3dfe3cae1f1ccf",
+        "revCount": 86,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/secrets.git"
       },
