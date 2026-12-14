@@ -9,6 +9,7 @@
   }: let
     software = "${config.home.homeDirectory}/Projects/Software";
     drafts = "${software}/drafts";
+    docs = "${software}/docs";
     mirrors = "/mnt/m1/shared/Mirrors";
     edit = dir: "cd ${dir} && hx .";
     ceremony = "d=$(mktemp -d /run/user/$UID/ceremony.XXX) && cd \"$d\"";
@@ -43,7 +44,8 @@
       inherit ceremony;
       ceremony-age = "${ceremony} && mkdir -p var/lib/sops-nix && age-keygen -pq -o var/lib/sops-nix/key.txt";
       ops = edit flakePath;
-      docs = edit "${software}/docs";
+      docs = edit docs;
+      journal = "cd ${docs} && mkdir -p journal/$(date +%Y) && hx journal/$(date +%Y/%F).md";
       drafts = edit drafts;
       notes = edit "${drafts}/notes";
       projects = edit "${drafts}/projects";
