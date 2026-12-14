@@ -29,13 +29,13 @@
 
           forbid-unencrypted-sops = {
             enable = true;
-            name = "Check *.sops.yaml files are encrypted";
+            name = "Check *.sops.{yaml,json} files are encrypted";
             entry = toString (pkgs.writeShellScript "forbid-unencrypted-sops" ''
               export PATH="${pkgs.sops}/bin:$PATH"
               exec ./scripts/check-sops-encrypted.sh "$@"
             '');
             language = "system";
-            files = "\\.sops\\.ya?ml$";
+            files = "\\.sops\\.(ya?ml|json)$";
             excludes = ["^\\.sops\\.ya?ml$" "^kubernetes/templates/"];
           };
 
