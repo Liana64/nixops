@@ -110,7 +110,7 @@ in {
   };
 
   networking.nftables.preCheckRuleset = ''
-    sed 's|include "${portNft}"|define wgport = 1|' -i ruleset.conf
+    sed -e 's|include "${portNft}"|define wgport = 1|' -e 's/skuid [a-z-]*/skuid root/' -i ruleset.conf
   '';
 
   environment.etc."systemd/network/20-wg0.netdev.d/port.conf".source = config.sops.templates."wg-port.netdev".path;
