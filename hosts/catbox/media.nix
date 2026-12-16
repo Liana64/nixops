@@ -9,14 +9,37 @@
 }: let
   inherit (inputs.self.network) home clients;
   preempt = "${pkgs.systemd}/bin/systemctl start --no-block llama-preempt.service 2>/dev/null || true";
+  ecpUrl = "http://${home.hosts.tv}:${toString home.tvPort}";
   tv = pkgs.writeShellScriptBin "tv" ''
-    ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "http://${home.hosts.tv}:${toString home.tvPort}/$1"; }
+    ecp() { ${pkgs.curl}/bin/curl -fsS -m 5 --retry 15 --retry-delay 1 --retry-all-errors -X POST "${ecpUrl}/$1"; }
+    query() { ${pkgs.curl}/bin/curl -fsS -m 2 "${ecpUrl}/query/$1"; }
+    powered() { case $(query device-info) in *"<power-mode>PowerOn</power-mode>"*) ;; *) return 1 ;; esac; }
     case $1 in
-      on) ${preempt}; ecp keypress/PowerOn ;;
+      on)
+        ${preempt}
+        for _ in 1 2 3 4 5; do
+          ecp keypress/PowerOn
+          ${pkgs.coreutils}/bin/sleep 2
+          powered && exit 0
+        done
+        exit 1
+        ;;
       off) ecp keypress/PowerOff ;;
+      powered) powered ;;
+      showing) powered && case $(query active-app) in *'id="tvinput.hdmi1"'*) ;; *) exit 1 ;; esac ;;
       *) ecp "$1" ;;
     esac
   '';
+  tvResume = "$XDG_RUNTIME_DIR/tv-resume";
+  tvServiceConfig =
+    hardening.confined
+    // {
+      Type = "oneshot";
+      DynamicUser = true;
+      RestrictAddressFamilies = ["AF_INET"];
+      IPAddressDeny = "any";
+      IPAddressAllow = home.hosts.tv;
+    };
   tile = name: icon: exec:
     pkgs.makeDesktopItem {
       inherit name icon exec;
@@ -99,11 +122,6 @@ in {
         cmakeFlags = (o.cmakeFlags or []) ++ ["-DENABLE_CEC=OFF"];
         patches = (o.patches or []) ++ [../../patches/0007-jellyfin-desktop-raise-window.patch];
       });
-      jovianPackages = prev.jovianPackages.overrideScope (_: p: {
-        cecd = p.cecd.overrideAttrs (o: {
-          patches = (o.patches or []) ++ [../../patches/0008-cecd-wake-honors-wake-tv.patch];
-        });
-      });
     })
   ];
   programs.kde-pim.enable = false;
@@ -145,9 +163,16 @@ in {
       {
         do = "${pkgs.writeShellScript "sunshine-prep" ''
           ${preempt}
-          ${tv}/bin/tv off || true
+          rm -f "${tvResume}"
+          if ${tv}/bin/tv powered; then
+            touch "${tvResume}"
+            ${tv}/bin/tv off || true
+          fi
         ''}";
-        undo = "";
+        undo = "${pkgs.writeShellScript "sunshine-undo" ''
+          rm "${tvResume}" 2>/dev/null || exit 0
+          exec ${tv}/bin/tv on
+        ''}";
       }
     ];
   };
@@ -192,7 +217,7 @@ in {
       "L+ /home/home/.config/cecd/config.d/nixos.toml - - - - ${(pkgs.formats.toml {}).generate "cecd.toml" {
         osd_name = "catbox";
         wake_tv = false;
-        suspend_tv = true;
+        suspend_tv = false;
         allow_standby = false;
       }}"
     ];
@@ -265,15 +290,22 @@ in {
       wants = ["network-online.target"];
       unitConfig.ConditionPathExists = "!${wolWakeDir}/active";
       serviceConfig =
-        hardening.confined
+        tvServiceConfig
         // {
-          Type = "oneshot";
-          DynamicUser = true;
           ExecStartPre = "+${pkgs.systemd}/bin/systemctl start --no-block llama-preempt.service";
           ExecStart = "${tv}/bin/tv on";
-          RestrictAddressFamilies = ["AF_INET"];
-          IPAddressDeny = "any";
-          IPAddressAllow = home.hosts.tv;
+        };
+    };
+    services.tv-sleep = {
+      description = "Turn off the TV if it shows catbox";
+      wantedBy = ["sleep.target"];
+      before = ["sleep.target"];
+      serviceConfig =
+        tvServiceConfig
+        // {
+          ExecStart = pkgs.writeShellScript "tv-sleep" ''
+            if ${tv}/bin/tv showing; then exec ${tv}/bin/tv off; fi
+          '';
         };
     };
   };
