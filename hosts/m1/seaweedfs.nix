@@ -147,6 +147,8 @@ in {
     '';
   };
 
+  systemd.tmpfiles.rules = ["x /tmp/systemd-private-%b-seaweedfs.service-*/tmp/seaweedfs-*.sock"];
+
   systemd.services = {
     seaweedfs = lib.recursiveUpdate (unit [] [meta data] "${weed} -logtostderr server -options=${server}") {
       preStart = "mkdir -p ${meta}/master ${meta}/filer ${data}/meta";
