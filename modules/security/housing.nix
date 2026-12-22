@@ -492,6 +492,8 @@ in {
           sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.kde.StatusNotifierWatcher"];
           landlock = {
             connectTcpPorts = [443];
+            deviceFiles = video;
+            readDirs = ["/dev"];
             rwDirs = ["/dev/shm"];
           };
           execWrappers.privateShm = privateShm;
