@@ -145,13 +145,7 @@
       }
     '';
 
-    resumeFn = ''
-      resume() {
-        if [ "$1" = -a ]; then shift; agy -i /resume "$@"; else claude --resume "$@"; fi
-      }
-    '';
-
-    shellFns = randomFn + statusFn + resumeFn;
+    shellFns = randomFn + statusFn;
 
     nuShadowedBuiltins = ["ls" "du"];
     nuZshBound = ["j" "ops"];
@@ -165,7 +159,6 @@
       // {
         l = "ls";
         ll = "ls -l";
-        resume = "claude --resume";
       };
 
     helpText = lib.concatStringsSep "\\n" (
