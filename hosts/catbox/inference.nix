@@ -26,17 +26,28 @@
 
   models = {
     "gemma-4-26b-a4b" = {
-      objectKey = "gemma-4-26B-A4B-it-Q4_K_M.gguf";
-      sha256 = "52a0b0e52aa3117a26bd1a6db4f96ebad833be38199778f575d2a97b3e83939a";
+      files."gemma-4-26B-A4B-it-Q4_K_M.gguf" = "52a0b0e52aa3117a26bd1a6db4f96ebad833be38199778f575d2a97b3e83939a";
       source = "google/gemma-4-26B-A4B-it@4d7ae4984b7db7de8f8457170b3f1a419ee76d52";
       ctx = 32768;
       chatTemplate = ./data/gemma-4-26B-A4B-it-chat-template.jinja;
     };
+    "qwen4-35b-a3b" = {
+      files = {
+        "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" = "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832";
+        "Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf" = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4";
+      };
+      source = "unsloth/Qwen4-35B-A3B-GGUF@3260a77d6f04ad2a5b227b1915b6a1d148140fad";
+      ctx = 32768;
+      chatTemplate = ./data/Qwen4-35B-A3B-chat-template.jinja;
+      args = ["-ncmoe 6" "-ot per_layer_token_embd=CPU"];
+    };
   };
 
-  manifest = pkgs.writeText "llama-models.tsv" (lib.concatStrings (
-    lib.mapAttrsToList (_: m: "${m.objectKey}\t${m.sha256}\n") models
-  ));
+  manifest = pkgs.writeText "llama-models.tsv" (
+    lib.concatMapAttrsStringSep "" (_: m:
+      lib.concatMapAttrsStringSep "" (key: sha: "${key}\t${sha}\n") m.files)
+    models
+  );
 
   llamaSwapConfig = builtins.toJSON {
     healthCheckTimeout = 120;
@@ -47,22 +58,23 @@
     models =
       lib.mapAttrs (_: m: {
         proxy = "http://127.0.0.1:\${PORT}";
-        cmd = lib.concatStringsSep " " [
-          "${gate}"
-          "${pkgs.llama-cpp-vulkan}/bin/llama-server"
-          "--host 127.0.0.1"
-          "--port \${PORT}"
-          "--no-webui"
-          "-m ${modelDir}/${m.objectKey}"
-          "--device Vulkan0"
-          "-ngl 99"
-          "-fa on"
-          "-ctk q8_0"
-          "-ctv q8_0"
-          "-c ${toString m.ctx}"
-          "--jinja"
-          "--chat-template-file ${m.chatTemplate}"
-        ];
+        cmd = lib.concatStringsSep " " ([
+            "${gate}"
+            "${pkgs.llama-cpp-vulkan}/bin/llama-server"
+            "--host 127.0.0.1"
+            "--port \${PORT}"
+            "--no-webui"
+            "-m ${modelDir}/${lib.head (lib.attrNames m.files)}"
+            "--device Vulkan0"
+            "-ngl 99"
+            "-fa on"
+            "-ctk q8_0"
+            "-ctv q8_0"
+            "-c ${toString m.ctx}"
+            "--jinja"
+            "--chat-template-file ${m.chatTemplate}"
+          ]
+          ++ m.args or []);
       })
       models;
   };

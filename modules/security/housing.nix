@@ -208,6 +208,7 @@ in {
         landlock = {
           connectTcpPorts = [443];
           bindTcpPorts = [0];
+          roDirs = ["/etc/claude-code"];
           roFiles = ["/var/secrets/eek/gateway-key"];
           rwDirs = [drop velesDir "/nix/nixops" "${projects}/Software/docs"];
           # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary
@@ -396,6 +397,7 @@ in {
           // {
             connectTcpPorts = [22 443];
             bindTcpPorts = [0];
+            roDirs = ["/etc/claude-code"];
             roFiles = ["/var/secrets/eek/gateway-key"];
             rwDirs = [projects drop velesDir];
           };

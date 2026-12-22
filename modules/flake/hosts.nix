@@ -63,6 +63,7 @@
   workstation =
     hardened
     ++ [
+      "agentic"
       "audio"
       "auditd"
       "auditdWorkstation"

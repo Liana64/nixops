@@ -16,6 +16,33 @@ model-tree repo rev='':
       | jq -r '.[] | select(.type=="file") | [.path, (.size | tostring), (.lfs.oid // "-")] | @tsv' \
       | column -t -s $'\t' -N PATH,BYTES,LFS_SHA256
 
+# Load a model into catbox and start inference
+[group('ai')]
+model-load model: (_catbox-proxy "/upstream/" + model + "/health")
+
+# Benchmark a model on catbox
+[group('ai')]
+model-bench model runs='3': (model-load model)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for _ in $(seq {{ runs }}); do
+      jq -n --arg model {{ quote(model) }} --arg prompt "$(seq -s ' ' 1000)" '{
+          $model, messages: [{role: "user", content: $prompt}],
+          max_tokens: 512, ignore_eos: true, cache_prompt: false, temperature: 0
+        }' \
+        | {{ just_executable() }} -f {{ justfile() }} _catbox-proxy /v1/chat/completions --json @- \
+        | jq -r '.timings | [.prompt_n, .prompt_ms / 1000, .prompt_per_second, .predicted_n, .predicted_per_second]
+            | map(. * 100 | round / 100) | @tsv'
+    done | column -t -s $'\t' -N PROMPT,PREFILL_S,PREFILL_TPS,OUTPUT,DECODE_TPS
+
+_catbox-proxy path *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec 3< <(exec {{ kube }} -n ai port-forward deploy/catbox-proxy :8080)
+    trap 'kill "$!" 2>/dev/null || true' EXIT
+    read -r _ _ addr _ <&3
+    curl -sS --fail-with-body {{ args }} "http://$addr"{{ quote(path) }}
+
 # Verify, bwrap-quantize locally (framework), and stream a HF model to m1 S3
 [group('ai')]
 model-ingest repo quant='' gguf='' rev='':
@@ -30,19 +57,21 @@ model-ingest repo quant='' gguf='' rev='':
     key=${gguf##*/}
     [ -n "$key" ] || key="${repo##*/}-$quant.gguf"
     case $key in *[!A-Za-z0-9._-]*) echo "invalid key: $key" >&2; exit 2 ;; esac
-    ssh {{ m1 }} aws s3api head-bucket --bucket models >/dev/null
-    if ssh {{ m1 }} "aws s3api head-object --bucket models --key '$key'" >/dev/null 2>&1; then
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+    mkdir -p "$cache"
+    work=$(mktemp -d "$cache/model-ingest.XXXXXX")
+    m1() { ssh -S "$work/ssh" {{ m1 }} "$@"; }
+    trap 'm1 -O exit 2>/dev/null; rm -rf "$work"' EXIT
+    mkdir -p "$work/src" "$work/out"
+
+    m1 -fNM -o ServerAliveInterval=30
+    m1 aws s3api head-bucket --bucket models >/dev/null
+    if m1 "aws s3api head-object --bucket models --key '$key'" >/dev/null 2>&1; then
       echo "exists: s3://models/$key" >&2
       exit 1
     fi
 
     hf() { printf '%s' "${HF_TOKEN:+header = \"Authorization: Bearer $HF_TOKEN\"}" | curl -K - "$@"; }
-
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}"
-    mkdir -p "$cache"
-    work=$(mktemp -d "$cache/model-ingest.XXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    mkdir -p "$work/src" "$work/out"
 
     [ -n "$rev" ] || rev=$(hf -fsSL "https://huggingface.co/api/models/$repo" | jq -er .sha)
     echo "pinned: $repo@$rev" >&2
@@ -110,7 +139,13 @@ model-ingest repo quant='' gguf='' rev='':
 
     size=$(stat -c%s "$out")
     sha=$(sha256sum "$out" | cut -d' ' -f1)
-    ssh {{ m1 }} "aws s3 cp - 's3://models/$key' --expected-size $size" <"$out" >&2
+    m1 "aws s3 cp - 's3://models/$key' --expected-size $size" <"$out" >&2
+    got=$(m1 "aws s3api head-object --bucket models --key '$key' --query ContentLength --output text")
+    if [ "$got" != "$size" ]; then
+      m1 "aws s3 rm 's3://models/$key'" >&2
+      echo "size mismatch: s3://models/$key $got != $size, removed" >&2
+      exit 1
+    fi
 
     if [ -r "$work/src/chat_template.jinja" ]; then
       tmpl="{{ nixops_path }}/hosts/catbox/data/${repo##*/}-chat-template.jinja"
@@ -120,8 +155,7 @@ model-ingest repo quant='' gguf='' rev='':
 
     cat <<EOF
     {
-      objectKey = "$key";
-      sha256 = "$sha";
+      files."$key" = "$sha";
       source = "$repo@$rev";
     }
     EOF
