@@ -3,7 +3,8 @@
 # across namespaces (exact match wins, unique suffix runs, ambiguous lists).
 #   infra | infra list        list all tasks
 #   infra mon | infra k9s     k9s
-#   infra renovate            kick a manual renovate job off the cronjob
+#   infra update | infra up   merge renovate branches
+#   infra renovate            start a manual renovate job
 #   infra reconcile           -> flux:reconcile
 #   infra ping -- proxmox     -> ansible:ping -- proxmox
 #   infra t:health            namespaced/flag args pass straight through
@@ -16,6 +17,7 @@ export cluster="${cluster:-main}"
 case ${1:-list} in
 list) exec task -d "$dir" --list-all ;;
 mon | k9s) exec k9s ;;
+update | up) cd "$dir" && exec task r:pick ;;
 renovate) exec kubectl -n renovate create job --from=cronjob/renovate "renovate-manual-infra-$(date +%Y%m%d-%H%M%S)" ;;
 -* | *:*) exec task -d "$dir" "$@" ;;
 esac
