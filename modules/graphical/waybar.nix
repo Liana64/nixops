@@ -44,7 +44,7 @@
         wrapProgram $out/bin/waybar-vpn --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [curl jq systemd])} \
           --set SOCKS ${with inputs.self.network.vpn; "${hosts.socks}:${toString socksPort}"}
         wrapProgram $out/bin/waybar-syncthing    --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [curl jq gnused procps])}
-        wrapProgram $out/bin/waybar-harness-status --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [jq coreutils gnused procps sway systemd])}
+        wrapProgram $out/bin/waybar-harness-status --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [jq inotify-tools coreutils gnused procps sway])}
         wrapProgram $out/bin/waybar-nix-housing   --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [intake.intake jq inotify-tools coreutils gnused systemd])}
         wrapProgram $out/bin/waybar-veles         --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [(import ../_lib/veles.nix pkgs) git jq inotify-tools coreutils gnused systemd])}
         wrapProgram $out/bin/waybar-countdown     --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [jq coreutils])}
@@ -446,9 +446,8 @@
 
           "custom/harness-status" = {
             exec = "${app}/bin/waybar-harness-status";
+            restart-interval = 5;
             return-type = "json";
-            interval = 60;
-            signal = 11;
             format = "{}";
             on-click = "${app}/bin/waybar-harness-status focus";
             on-click-right = "${app}/bin/waybar-harness-status clear";

@@ -1,5 +1,5 @@
 #!/bin/sh
-# @desc: waybar icon — dim dot while harness sessions run, white when one awaits input (flags in $XDG_RUNTIME_DIR/harness-status and each house's runtime dir)
+# @desc: waybar icon — dim dot while harness sessions run, white when one awaits input (flags in $XDG_RUNTIME_DIR/harness-status and each house's runtime dir, inotify-watched: house hooks cannot signal across pid namespaces)
 
 run=${XDG_RUNTIME_DIR:-/tmp}
 flags() {
@@ -15,7 +15,6 @@ pid_namespaced() {
 
 if [ "$1" = clear ]; then
   flags | while read -r f; do sed -i '3s/.*/running/' "$f"; done
-  systemctl --user kill -s RTMIN+11 --kill-whom=main waybar.service 2>/dev/null
   exit 0
 fi
 
@@ -45,41 +44,62 @@ if [ "$1" = focus ]; then
   exit 0
 fi
 
-hide() {
-  printf '{"text": ""}\n'
-  exit 0
+starttime() {
+  s=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+  printf '%s\n' "${s##*) }" | cut -d' ' -f20
 }
 
 alive() {
-  [ -z "$2" ] || [ "$2" = "$(readlink /proc/self/ns/pid)" ] && {
+  [ -n "$2" ] || {
     kill -0 "$1" 2>/dev/null
     return
   }
-  inode=${2#"pid:["}
-  for h in $(stat -L -c '%i %n' /proc/[0-9]*/ns/pid 2>/dev/null | sed -n "s|^${inode%]} /proc/\([0-9]*\)/ns/pid\$|\1|p"); do
-    [ "$(sed -n 's/^NSpid:.*[[:space:]]\([0-9]*\)$/\1/p' "/proc/$h/status" 2>/dev/null)" = "$1" ] && return 0
-  done
-  return 1
+  [ -n "$3" ] || {
+    [ "$(starttime "$1")" = "$2" ]
+    return
+  }
+  sed -sn "/^NSpid:.*[[:space:]]$1\$/F" /proc/[0-9]*/status 2>/dev/null | {
+    while read -r f; do
+      h=${f#/proc/}
+      [ "$(starttime "${h%/status}")" = "$2" ] && exit 0
+    done
+    exit 1
+  }
 }
 
-cls=""
-tips=""
-for f in $(flags); do
-  read -r pid ns <"$f"
-  pid_namespaced "$f" && [ -z "$ns" ] && pid=
-  case $pid in
-  "" | *[!0-9]*) ;;
-  *) alive "$pid" "$ns" || {
-    rm -f "$f"
-    continue
-  } ;;
-  esac
-  state=$(sed -n 3p "$f")
-  [ "$state" = awaiting ] || state=running
-  [ "$state" = awaiting ] && cls=awaiting
-  tips="$tips$state  $(sed -n 2p "$f")
+render() {
+  cls=running
+  tips=""
+  for f in $(flags); do
+    read -r pid start <"$f"
+    ns=
+    pid_namespaced "$f" && ns=1 && [ -z "$start" ] && pid=
+    case $pid in
+    "" | *[!0-9]*) ;;
+    *) alive "$pid" "$start" "$ns" || {
+      rm -f "$f"
+      continue
+    } ;;
+    esac
+    state=$(sed -n 3p "$f")
+    [ "$state" = awaiting ] || state=running
+    [ "$state" = awaiting ] && cls=awaiting
+    tips="$tips$state  $(sed -n 2p "$f")
 "
+  done
+  if [ -z "$tips" ]; then
+    printf '{"text": ""}\n'
+  else
+    printf '%s' "$tips" | jq -Rsc --arg c "$cls" '{text: "●", class: $c, tooltip: rtrimstr("\n")}'
+  fi
+}
+
+mkdir -p "$run/harness-status"
+while :; do
+  render
+  for d in "$run"/harness-status "$run"/house-* "$run"/house-*/harness-status; do
+    [ -d "$d" ] && printf '%s\n' "$d"
+  done | inotifywait -qq -t 60 -e create,delete,moved_to --include '/harness-status(/[^./][^/]*)?$' --fromfile -
+  [ $? -eq 1 ] && sleep 5
+  sleep 0.3
 done
-[ -n "$tips" ] || hide
-[ -n "$cls" ] || cls=running
-printf '%s' "$tips" | jq -Rsc --arg c "$cls" '{text: "●", class: $c, tooltip: rtrimstr("\n")}'
