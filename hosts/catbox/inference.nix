@@ -9,6 +9,17 @@
 }: let
   inherit (inputs.self.network) cluster home;
   pkgsStable = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  shadercSources = pkgs.runCommand "llama-cpp-shaderc-sources" {} ''
+    cp -r --no-preserve=mode ${pkgs.shaderc.src} $out
+    ln -s ${pkgs.glslang.src} $out/third_party/glslang
+    ln -s ${pkgs.spirv-tools.src} $out/third_party/spirv-tools
+    ln -s ${pkgs.spirv-headers.src} $out/third_party/spirv-headers
+  '';
+  # Backport of nixpkgs#605331, drop once in nixos-unstable
+  llama-cpp = pkgs.llama-cpp-vulkan.overrideAttrs (o: {
+    nativeBuildInputs = o.nativeBuildInputs ++ [pkgs.python3];
+    cmakeFlags = o.cmakeFlags ++ [(lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources}")];
+  });
   modelDir = "/var/lib/llama-models";
   wolWake = config.systemd.services.wol-wake-detect.serviceConfig.RuntimeDirectory;
   wolWakeDir = "/run/${wolWake}";
@@ -60,7 +71,7 @@
         proxy = "http://127.0.0.1:\${PORT}";
         cmd = lib.concatStringsSep " " ([
             "${gate}"
-            "${pkgs.llama-cpp-vulkan}/bin/llama-server"
+            "${llama-cpp}/bin/llama-server"
             "--host 127.0.0.1"
             "--port \${PORT}"
             "--no-webui"
