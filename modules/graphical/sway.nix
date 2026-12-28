@@ -244,7 +244,7 @@
           "${mod}+Shift+a" = "move container to workspace 4:a";
           "${mod}+Ctrl+Shift+a" = "workspace 4:a; exec house-tasks planify";
           "${mod}+Shift+s" = "move container to workspace 5:s";
-          "${mod}+Control+Shift+s" = "workspace 5:s; exec house-personal signal-desktop";
+          "${mod}+Control+Shift+s" = "workspace 5:s; exec house-social cinny";
           "${mod}+Control+Shift+v" = "workspace 5:s; exec house-personal vesktop";
           "${mod}+Control+Shift+i" = "workspace 5:s; exec kitty --class house-personal --title iamb house-personal iamb";
           "${mod}+Shift+d" = "move container to workspace 6:d";
