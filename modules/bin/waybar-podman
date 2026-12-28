@@ -1,0 +1,36 @@
+#!/bin/sh
+# @desc: waybar icon — cube while podman containers run, names in the tooltip; click stops all (socket API: the podman cli needs namespaces the bar's confinement denies)
+
+run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+
+api() {
+  path=$1
+  shift
+  curl -sf --unix-socket "$run/podman/podman.sock" "$@" "http://d/v5.0.0/libpod/containers/$path"
+}
+
+case ${1:-watch} in
+stop)
+  for id in $(api json | jq -r '.[].Id'); do api "$id/stop" -X POST & done
+  wait
+  exit 0
+  ;;
+watch) ;;
+*) exit 64 ;;
+esac
+
+render() {
+  set -- "$run"/crun/*
+  if [ -e "$1" ]; then api json; else echo '[]'; fi | jq -c '
+    if length == 0 then {text: ""} else
+      {text: "󰆧", tooltip: (["\(length) running"] + map("\(.Names[0])  \(.Image)") | join("\n") | @html)}
+    end'
+}
+
+mkdir -p "$run/crun"
+while :; do
+  render
+  inotifywait -qq -r -t 30 -e create,delete "$run/crun"
+  [ $? -eq 1 ] && sleep 5
+  sleep 0.3
+done
