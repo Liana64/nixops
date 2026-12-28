@@ -34,6 +34,7 @@
         hardening.airgapped
         // {
           Type = "oneshot";
+          PrivateTmp = "disconnected";
           ReadWritePaths = ["/var/lib/audit-wall"];
           UMask = "0022";
         };
