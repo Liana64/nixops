@@ -25,7 +25,7 @@
     kubectlReads =
       lib.concatMap
       (ns: map (verb: "Bash(kubectl -n ${ns} ${verb} *)") ["describe" "get" "logs" "rollout status" "top" "wait"])
-      ["ai" "database" "default" "flux-system" "fluxer" "home" "kube-system" "labs" "matrix" "media" "networking" "observability" "office" "openebs" "remote" "security" "volsync-system"];
+      ["ai" "database" "default" "flux-system" "fluxer" "home" "kube-system" "labs" "matrix" "media" "networking" "observability" "office" "openebs" "remote" "security" "test" "volsync-system"];
   in {
     imports = [inputs.agentic.homeModules.default];
 
