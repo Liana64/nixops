@@ -26,6 +26,7 @@
     ];
   in {
     boot.supportedFilesystems = ["nfs"];
+    services.rpcbind.enable = lib.mkForce false;
 
     systemd.mounts = shares;
     systemd.automounts =
