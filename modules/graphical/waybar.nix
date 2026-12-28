@@ -180,6 +180,7 @@
           color: ${darker};
         }
 
+        #custom-podman.stopping,
         #custom-harness-status.running {
           color: ${comment};
         }

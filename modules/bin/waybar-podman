@@ -1,7 +1,8 @@
 #!/bin/sh
-# @desc: waybar icon — cube while podman containers run, names in the tooltip; click stops all (socket API: the podman cli needs namespaces the bar's confinement denies)
+# @desc: waybar icon — cube while podman containers run, dim while stopping, names in the tooltip; click stops all (socket API: the podman cli needs namespaces the bar's confinement denies)
 
 run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+stopping=$run/waybar-podman/stopping
 
 api() {
   path=$1
@@ -11,6 +12,8 @@ api() {
 
 case ${1:-watch} in
 stop)
+  mkdir "$stopping" 2>/dev/null || exit 0
+  trap 'rmdir "$stopping"' EXIT
   for id in $(api json | jq -r '.[].Id'); do api "$id/stop" -X POST & done
   wait
   exit 0
@@ -20,17 +23,21 @@ watch) ;;
 esac
 
 render() {
+  state=running
+  [ -d "$stopping" ] && state=stopping
   set -- "$run"/crun/*
-  if [ -e "$1" ]; then api json; else echo '[]'; fi | jq -c '
+  if [ -e "$1" ]; then api 'json?all=true'; else echo '[]'; fi | jq -c --arg s "$state" '
+    map(select(.State == "running" or .State == "stopping")) |
     if length == 0 then {text: ""} else
-      {text: "󰆧", tooltip: (["\(length) running"] + map("\(.Names[0])  \(.Image)") | join("\n") | @html)}
+      {text: "󰆧", class: $s, tooltip: (["\(length) \($s)"] + map("\(.Names[0])  \(.Image)") | join("\n") | @html)}
     end'
 }
 
-mkdir -p "$run/crun"
+mkdir -p "$run/crun" "${stopping%/*}"
+rmdir "$stopping" 2>/dev/null
 while :; do
   render
-  inotifywait -qq -r -t 30 -e create,delete "$run/crun"
+  inotifywait -qq -r -t 30 -e create,delete "$run/crun" "${stopping%/*}"
   [ $? -eq 1 ] && sleep 5
   sleep 0.3
 done
