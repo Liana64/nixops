@@ -18,7 +18,6 @@
       just
       numbat
       ripgrep
-      ripgrep-all
       yazi
     ];
   };
