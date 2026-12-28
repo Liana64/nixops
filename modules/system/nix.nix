@@ -1,9 +1,8 @@
-# @desc: Nix daemon: gc, optimise, flake registry
+# @desc: Nix daemon: gc, optimise
 {...}: {
   flake.modules.nixos.nixDaemon = {
     config,
     lib,
-    inputs,
     hardening,
     ...
   }: let
@@ -29,7 +28,6 @@
     systemd.services.nix-optimise.serviceConfig = maintenance;
 
     nix = let
-      flakeInputs = lib.filterAttrs (_: lib.isType "flake") (removeAttrs inputs ["self"]);
       gib = n: n * 1024 * 1024 * 1024;
     in {
       optimise.automatic = true;
@@ -49,8 +47,6 @@
       };
 
       channel.enable = false;
-      registry = lib.mapAttrs (_: flake: {inherit flake;}) (removeAttrs flakeInputs ["nixpkgs"]);
-      nixPath = lib.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
     };
 
     assertions = [
@@ -86,7 +82,10 @@
     # };
   };
 
-  flake.modules.nixos.remoteBuilds = {inputs, ...}: {
+  flake.modules.nixos.remoteBuilds = {
+    # inputs,
+    ...
+  }: {
     # let
     #   inherit (inputs.self) keys;
     #   m1 = inputs.self.network.mgmt.hosts.m1;
@@ -117,7 +116,7 @@
         # builders-use-substitutes = true;
         max-jobs = 1;
         cores = 6;
-        extra-trusted-public-keys = [inputs.self.keys.nixBuilder.m1];
+        # extra-trusted-public-keys = [inputs.self.keys.nixBuilder.m1];
       };
     };
   };

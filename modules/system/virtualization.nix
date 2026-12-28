@@ -1,4 +1,4 @@
-# @desc: Podman + qemu/skopeo
+# @desc: Podman + skopeo
 {...}: {
   flake.modules.nixos.virtualization = {pkgs, ...}: {
     virtualisation.podman = {
@@ -6,9 +6,6 @@
       dockerCompat = false;
     };
 
-    environment.systemPackages = with pkgs; [
-      qemu_full
-      skopeo
-    ];
+    environment.systemPackages = [pkgs.skopeo];
   };
 }

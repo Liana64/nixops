@@ -6,10 +6,6 @@
       "org.gnome.Calculator".Context.sockets = "!fallback-x11;!x11";
       "org.gnome.Calendar".Context.sockets = "!fallback-x11;!x11";
       "org.gnome.Snapshot".Context.sockets = "!fallback-x11;!x11";
-      "org.pulseaudio.pavucontrol" = {
-        Context.sockets = "!fallback-x11;!x11";
-        Environment."PULSE_PROP_media.category" = "";
-      };
     };
   in {
     xdg.dataFile = lib.mapAttrs' (app: sections:
@@ -61,7 +57,7 @@
 
         flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
-        verified=(
+        desired=(
           org.gnome.Calculator
           org.gnome.Showtime
           org.gnome.Loupe
@@ -72,7 +68,6 @@
           org.gnome.Calendar
           dev.bragefuglseth.Fretboard
           org.localsend.localsend_app
-          org.pulseaudio.pavucontrol
           com.rustdesk.RustDesk
           com.github.tchx84.Flatseal
           # com.prusa3d.PrusaSlicer
@@ -81,12 +76,6 @@
           # org.telegram.desktop
           # org.zulip.Zulip
         )
-
-        unverified=(
-          me.proton.Mail
-        )
-
-        desired=( "''${verified[@]}" "''${unverified[@]}" )
 
         installed=$(flatpak list --app --columns=application,origin | awk '$2 == "flathub" { print $1 }')
         for app in $installed; do

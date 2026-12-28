@@ -6,7 +6,6 @@
 #   infra update | infra up   merge renovate branches
 #   infra renovate            start a manual renovate job
 #   infra reconcile           -> flux:reconcile
-#   infra ping -- proxmox     -> ansible:ping -- proxmox
 #   infra t:health            namespaced/flag args pass straight through
 set -euo pipefail
 

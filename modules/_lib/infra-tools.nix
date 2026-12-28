@@ -5,8 +5,6 @@
 }:
 (with pkgs; [
   age
-  ansible
-  ansible-lint
   cilium-cli
   fluxcd
   gitleaks
@@ -19,7 +17,6 @@
   kubectl
   kubernetes-helm
   kustomize
-  # opentofu
   pre-commit
   sops
   yq-go
