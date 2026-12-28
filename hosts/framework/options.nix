@@ -1,9 +1,6 @@
-{
-  inputs,
-  pkgs,
-  ...
-}: let
+{inputs, ...}: let
   inherit (inputs.self.network) mgmt;
+  localsendPort = 53317;
 in {
   imports = [
     # inputs.disko.nixosModules.disko
@@ -50,9 +47,10 @@ in {
     interval = "Fri *-*-1..7 10:00:00";
   };
 
-  environment.systemPackages = with pkgs; [
-    opentofu
-  ];
+  networking.firewall = {
+    allowedTCPPorts = [localsendPort];
+    allowedUDPPorts = [localsendPort];
+  };
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "23.05";

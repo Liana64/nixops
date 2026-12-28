@@ -2,7 +2,9 @@
   config,
   pkgs,
   ...
-}: {
+}: let
+  localsendPort = 53317;
+in {
   jovian.decky-loader.enable = true;
 
   systemd.tmpfiles.rules = ["L+ /home/deck/retrodeck - - - - ${config.services.syncthing.settings.folders.m6dg2-sze2f.path}"];
@@ -18,6 +20,11 @@
       flatpak install -y --noninteractive --or-update flathub net.retrodeck.retrodeck
     '';
     serviceConfig.Type = "oneshot";
+  };
+
+  networking.firewall = {
+    allowedTCPPorts = [localsendPort];
+    allowedUDPPorts = [localsendPort];
   };
 
   environment.systemPackages = with pkgs; [

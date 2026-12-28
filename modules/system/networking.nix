@@ -2,6 +2,7 @@
 {...}: {
   flake.modules.nixos.networking = {lib, ...}: {
     networking.networkmanager.enable = true;
+    networking.modemmanager.enable = false;
     networking.useDHCP = lib.mkDefault true;
 
     # Per-network MAC keyed on SSID
@@ -15,10 +16,6 @@
     networking.firewall = {
       enable = true;
       logRefusedConnections = true;
-
-      # Allow localsend
-      allowedTCPPorts = [53317];
-      allowedUDPPorts = [53317];
     };
   };
 }

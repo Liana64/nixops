@@ -72,7 +72,6 @@ in {
     after = ["network-online.target"];
   };
   systemd.user.services.gamescope-session.serviceConfig.UnsetEnvironment = ["WAYLAND_DISPLAY" "DISPLAY"];
-  networking.modemmanager.enable = false;
   services.orca.enable = false;
   systemd.user.services.orca.enable = false;
 
