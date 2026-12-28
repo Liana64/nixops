@@ -28,6 +28,7 @@ in {
   };
 
   environment.systemPackages = with pkgs; [
+    (callPackage ../../modules/_pkgs/fluxer/package.nix {})
     (callPackage ../../modules/_pkgs/gracemeria/package.nix {
       roots = [
         config.systemd.tmpfiles.settings.graphics-driver."/run/opengl-driver"."L+".argument
