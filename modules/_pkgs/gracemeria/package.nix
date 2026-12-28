@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  requireFile,
   autoPatchelfHook,
   makeDesktopItem,
   symlinkJoin,
@@ -33,11 +33,13 @@
   unwrapped = stdenv.mkDerivation {
     pname = "${pname}-unwrapped";
     inherit version;
-    src = fetchurl {
-      url = "https://github.com/Dipshet/GracemeriaRecomp/releases/download/v${version}/GracemeriaRecomp-${version}-linux-x64.tar.gz";
-      hash = "sha256-uMqjF4riky6mUKAF/ZCcFgbL3Cf3RcnAzYJy4+VhprQ=";
+    # NOTE: Upstream repo is gone
+    src = requireFile {
+      name = exe;
+      message = "${exe} ${version} is no longer available; restore it with: nix store add --mode flat ${exe}";
+      hash = "sha256-EIin8T+Wqy3Dm5CiqY4DwhGx2MEfBy6UmXg9gYmrMWk=";
     };
-    sourceRoot = ".";
+    dontUnpack = true;
 
     nativeBuildInputs = [autoPatchelfHook];
     buildInputs = map lib.getLib [
@@ -69,7 +71,8 @@
     ];
 
     installPhase = ''
-      install -Dm555 ${exe} -t $out/libexec
+      install -Dm555 $src $out/libexec/${exe}
+      ln -s $src $out/src
     '';
   };
 
