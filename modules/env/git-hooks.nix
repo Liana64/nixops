@@ -22,7 +22,7 @@
           d2-fmt = {
             enable = true;
             name = "Format D2 diagrams";
-            entry = "${pkgs.d2}/bin/d2 fmt";
+            entry = "${import ../_lib/d2.nix pkgs}/bin/d2 fmt";
             language = "system";
             files = "\\.d2$";
           };

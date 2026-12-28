@@ -1,9 +1,10 @@
 # @desc: D2 diagrams
 {lib, ...}: let
+  d2 = import ../_lib/d2.nix;
   fmt = pkgs:
     pkgs.writeShellApplication {
       name = "d2-fmt";
-      runtimeInputs = [pkgs.d2];
+      runtimeInputs = [(d2 pkgs)];
       text = ''
         in=$(cat)
         out=$(printf '%s\n' "$in" | d2 fmt -)
@@ -21,7 +22,7 @@ in {
       fileset = lib.fileset.fileFilter (f: f.hasExt "d2") ../..;
     };
   in {
-    packages.diagrams = pkgs.runCommand "diagrams" {nativeBuildInputs = [pkgs.d2];} ''
+    packages.diagrams = pkgs.runCommand "diagrams" {nativeBuildInputs = [(d2 pkgs)];} ''
       cd ${src}
       find . -name '*.d2' | while read -r f; do
         mkdir -p "$out/$(dirname "$f")"
@@ -49,7 +50,7 @@ in {
     };
 
     config = {
-      home.packages = [pkgs.d2];
+      home.packages = [(d2 pkgs)];
       home.shellAliases.d2w = "d2 --watch --port ${toString config.d2.watchPort} --browser ${pkgs.writeShellScript "d2-browser" ''setsid -f xdg-open "$@" >/dev/null 2>&1''}";
     };
   };
