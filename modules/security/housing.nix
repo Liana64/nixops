@@ -481,7 +481,7 @@ in {
 
       social = {
         hm.config = {
-          imports = base ++ [houseTitle portalUrls aspects.fluxer];
+          imports = base ++ [houseTitle portalUrls aspects.cinny aspects.fluxer];
           home.sessionVariables.XDG_SESSION_TYPE = "wayland";
         };
         exportDesktopEntries = true;
@@ -493,7 +493,9 @@ in {
           documentPortal.enable = true;
           sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.kde.StatusNotifierWatcher"];
           landlock = {
-            connectTcpPorts = [443];
+            # cinny uses 44548 for webview
+            connectTcpPorts = [443 44548];
+            bindTcpPorts = [44548];
             deviceFiles = video;
             readDirs = ["/dev"];
             rwDirs = ["/dev/shm"];
