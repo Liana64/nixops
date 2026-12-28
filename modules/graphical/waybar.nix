@@ -182,11 +182,14 @@
         }
 
         #custom-rebuild.failed,
-        #custom-reboot.needed,
         #systemd-failed-units.degraded,
         #custom-nix-housing.failed,
         #custom-veles.failed {
           color: ${red};
+        }
+
+        #custom-reboot.needed {
+          color: ${yellow};
         }
 
         #custom-countdown.today {
