@@ -134,22 +134,6 @@
         "type": "github"
       }
     },
-    "framework-dsp": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1737179226,
-        "narHash": "sha256-nqAFmeDfEOMwZArs4AKo2ANzcOVEkEV4dqLqKYlu5tk=",
-        "owner": "cab404",
-        "repo": "framework-dsp",
-        "rev": "6e5b8e7a5d1f422bcaa2f237f28223fe2292ca38",
-        "type": "github"
-      },
-      "original": {
-        "owner": "cab404",
-        "repo": "framework-dsp",
-        "type": "github"
-      }
-    },
     "fromYaml": {
       "flake": false,
       "locked": {
@@ -228,21 +212,6 @@
       "original": {
         "owner": "nix-community",
         "repo": "impermanence",
-        "type": "github"
-      }
-    },
-    "import-tree": {
-      "locked": {
-        "lastModified": 1788467110,
-        "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
-        "owner": "vic",
-        "repo": "import-tree",
-        "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
-        "type": "github"
-      },
-      "original": {
-        "owner": "vic",
-        "repo": "import-tree",
         "type": "github"
       }
     },
@@ -428,11 +397,9 @@
         "dice": "dice",
         "disko": "disko",
         "flake-parts": "flake-parts",
-        "framework-dsp": "framework-dsp",
         "git-hooks": "git-hooks",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
-        "import-tree": "import-tree",
         "jovian": "jovian",
         "lanzaboote": "lanzaboote",
         "nix-housing": "nix-housing",

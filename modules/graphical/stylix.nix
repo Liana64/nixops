@@ -67,6 +67,7 @@
 
       # Modules with manual theming today — migrate one at a time.
       targets = {
+        gnome.colors.enable = false;
         waybar.enable = false;
         halloy.enable = false;
         kitty.enable = false;

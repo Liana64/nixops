@@ -28,19 +28,11 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
-    import-tree.url = "github:vic/import-tree";
 
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
       inputs.flake-compat.follows = "";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # EasyEffects profile
-    framework-dsp = {
-      #url = "github:cab404/framework-dsp/6e5b8e7a5d1f422bcaa2f237f28223fe2292ca38";
-      url = "github:cab404/framework-dsp";
-      flake = false;
     };
 
     lanzaboote = {
@@ -117,6 +109,8 @@
   outputs = inputs:
     inputs.flake-parts.lib.mkFlake {inherit inputs;} {
       systems = ["x86_64-linux" "aarch64-linux"];
-      imports = [(inputs.import-tree ./modules)];
+      imports = with inputs.nixpkgs.lib;
+        filter (p: hasSuffix ".nix" p && !hasInfix "/_" (removePrefix (toString ./modules) (toString p)))
+        (filesystem.listFilesRecursive ./modules);
     };
 }

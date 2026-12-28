@@ -12,7 +12,6 @@
   helmfile
   jq
   k9s
-  ktop
   kubeconform
   kubectl
   kubernetes-helm
