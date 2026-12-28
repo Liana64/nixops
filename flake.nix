@@ -32,6 +32,7 @@
 
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
+      inputs.flake-compat.follows = "";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -52,6 +53,15 @@
       url = "github:danth/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
+      inputs.base16-fish.follows = "";
+      inputs.base16-helix.follows = "";
+      inputs.base16-vim.follows = "";
+      inputs.firefox-gnome-theme.follows = "";
+      inputs.gnome-shell.follows = "";
+      inputs.nur.follows = "";
+      inputs.tinted-kitty.follows = "";
+      inputs.tinted-schemes.follows = "";
+      inputs.tinted-zed.follows = "";
     };
 
     #niri = {
@@ -88,6 +98,7 @@
 
     jovian = {
       url = "github:Jovian-Experiments/Jovian-NixOS";
+      inputs.nix-github-actions.follows = "";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
@@ -100,16 +111,6 @@
       url = "github:nix-community/impermanence";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
-    };
-
-    taskwarrior-tui-src = {
-      url = "github:Liana64/taskwarrior-tui/feature/nested-tasks";
-      flake = false;
-    };
-
-    qmk-firmware = {
-      url = "github:qmk/qmk_firmware/486f01f5133b3d2adf27ec546ca7fa05dbf548f1?submodules=1";
-      flake = false;
     };
   };
 
