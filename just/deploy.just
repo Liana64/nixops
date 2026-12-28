@@ -9,7 +9,13 @@ _nh verb host local:
     # EOF
     # [ "$sys" = x86_64-linux ] && [ -z "{{ local }}" ] && b={{ m1 }}
     # [ -z "$h" ] && [ -n "$b" ] && ! curl -sfm 2 -o /dev/null "$cache/nix-cache-info" && b= && echo "nix-cache unreachable, building locally" >&2
-    [ -n "$h" ] && [ -z "{{ local }}" ] && nix eval --json "{{ nixops_path }}#builders.m1" | jq -e --arg h "$h" 'any(. == $h)' >/dev/null && b={{ m1 }}
+    if [ -n "$h" ] && [ -z "{{ local }}" ] && nix eval --json "{{ nixops_path }}#builders.m1" | jq -e --arg h "$h" 'any(. == $h)' >/dev/null; then
+        export NIX_SSHOPTS="-o ControlMaster=auto -o ControlPath=$XDG_RUNTIME_DIR/nixops-%C -o ControlPersist=60s"
+        drv=$(nix eval --raw "{{ nixops_path }}#nixosConfigurations.$h.config.system.build.toplevel.drvPath")
+        nix copy --to ssh-ng://{{ m1 }} "$drv"
+        out=$(ssh $NIX_SSHOPTS {{ m1 }} nix build --no-link --print-out-paths "'$drv^*'")
+        nix copy --from ssh-ng://{{ m1 }} --to "ssh-ng://{{ user }}@$h.{{ mgmt }}" --substitute-on-destination "$out"
+    fi
     set -- {{ nixops_path }} --diff always
     [ -n "$h" ] && set -- "$@" -H "$h" --target-host "{{ user }}@$h.{{ mgmt }}" && [ -z "{{ local }}" ] && b=${b:-{{ user }}@$h.{{ mgmt }}}
     [ -n "$b" ] && set -- "$@" --build-host "$b" --use-substitutes
