@@ -1,9 +1,12 @@
 {
   config,
   inputs,
+  lib,
   user,
   ...
-}: {
+}: let
+  inherit (inputs.self.network) cluster;
+in {
   imports = [
     inputs.disko.nixosModules.disko
     # ./attic.nix
@@ -43,6 +46,7 @@
     };
     # kernelParams "vfio-pci.ids=10de:1b80,10de:10f0" (GTX 1080 at 02:00.0, 02:00.1)
     #initrd.kernelModules = ["vfio_pci" "vfio" "vfio_iommu_type1"];
+    #kernelParams = ["slab_nomerge" "init_on_alloc=1" "page_alloc.shuffle=1"]; # benchmark zfs first
     blacklistedKernelModules = ["nouveau" "iwlwifi"];
     kernelModules = [
       "8021q"
@@ -63,10 +67,16 @@
   networking = {
     hostName = "m1";
     hostId = "c0ff6d31";
-    firewall.interfaces = {
-      # TODO: tighten perms once new oob is deployed
-      cluster.allowedTCPPorts = [2049 9100 9134 9633];
-      hstore.allowedTCPPorts = [2049];
+    firewall = {
+      interfaces = {
+        # TODO: tighten perms once new oob is deployed
+        cluster.allowedTCPPorts = [2049];
+        hstore.allowedTCPPorts = [2049];
+      };
+      extraCommands = ''
+        iptables -w -A nixos-fw -i cluster -p tcp -s ${lib.concatStringsSep "," cluster.nodes} \
+          -m multiport --dports 9100,9134,${toString cluster.s3MetricsPort},9633 -j nixos-fw-accept
+      '';
     };
   };
 
@@ -81,7 +91,7 @@
       uid = 1001;
       extraGroups = ["media" "documents"];
       hashedPasswordFile = config.sops.secrets."users/maxine/password".path;
-      openssh.authorizedKeys.keys = [inputs.self.keys.maxine];
+      #openssh.authorizedKeys.keys = [inputs.self.keys.maxine]; # rsa, sshd only takes ed25519
     };
   };
   sops.secrets."users/maxine/password".neededForUsers = true;

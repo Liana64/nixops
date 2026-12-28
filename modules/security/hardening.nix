@@ -25,6 +25,7 @@
           "vsyscall=none"
           "proc_mem.force_override=ptrace"
         ]
+        # no-op on 26.05 kernels, CONFIG_SECURITY_LOCKDOWN_LSM is unset
         ++ lib.optional (lockdown != "none") "lockdown=${lockdown}";
 
       boot.blacklistedKernelModules = [

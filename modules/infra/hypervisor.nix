@@ -1,5 +1,5 @@
 # @desc: Libvirt/ZFS hypervisor base: sanoid, scrub, smartd, exporters
-{user, ...}: {
+{...}: {
   flake.modules.nixos.hypervisor = {
     config,
     inputs,
@@ -19,8 +19,8 @@
     config =
       lib.optionalAttrs (options ? motd) {
         motd.commands = [
-          ["virsh -c qemu:///system list --all" "VMs"]
-          ["virsh -c qemu:///system console <vm>" "serial console + sd-boot menu, Ctrl+] exits"]
+          ["sudo virsh -c qemu:///system list --all" "VMs"]
+          ["sudo virsh -c qemu:///system console <vm>" "serial console + sd-boot menu, Ctrl+] exits"]
           ["zpool status -x" "pool health"]
           ["zfs list -t snapshot" "sanoid snapshots"]
         ];
@@ -39,8 +39,6 @@
             swtpm.enable = true;
           };
         };
-
-        users.users.${user.name}.extraGroups = ["libvirtd"];
 
         security.lockKernelModules = true;
 

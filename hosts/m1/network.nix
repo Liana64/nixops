@@ -77,8 +77,15 @@ in {
       "30-mgmt-nic" = parent "eno2" "mgmt";
       "40-cluster" = {
         matchConfig.Name = "cluster";
-        networkConfig.DHCP = "ipv4";
-        dhcpV4Config.RouteTable = 10;
+        networkConfig = {
+          DHCP = "ipv4";
+          IPv6AcceptRA = false;
+          LinkLocalAddressing = "no";
+        };
+        dhcpV4Config = {
+          RouteTable = 10;
+          UseDNS = false;
+        };
         routingPolicyRules = [
           {
             To = cluster.subnet;
@@ -98,6 +105,8 @@ in {
           Address = mgmt.cidr.m1;
           Gateway = mgmt.gateway;
           DNS = mgmt.dns;
+          IPv6AcceptRA = false;
+          LinkLocalAddressing = "no";
         };
       };
       "42-hstore" = {

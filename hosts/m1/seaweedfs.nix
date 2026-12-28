@@ -138,7 +138,7 @@ in {
   ];
 
   networking.firewall = {
-    interfaces.cluster.allowedTCPPorts = [ports.s3 ports.metrics];
+    interfaces.cluster.allowedTCPPorts = [ports.s3];
     extraCommands = ''
       iptables -w -N seaweedfs-lo 2>/dev/null || iptables -w -F seaweedfs-lo
       iptables -w -A seaweedfs-lo -p tcp --syn -m multiport --dports ${lib.concatMapStringsSep "," toString internal} \
