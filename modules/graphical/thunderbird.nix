@@ -23,6 +23,13 @@
           "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
           # Render at the exact fractional output scale (1.8) instead of 2x-then-downscale, which blurs text.
           "widget.wayland.fractional-scale.enabled" = true;
+          "mail.pane_config.dynamic" = 2;
+          "mail.threadpane.cardsview.rowcount" = 2;
+          "mail.uidensity" = 0;
+          "mailnews.start_page.enabled" = false;
+          "calendar.item.editInTab" = true;
+          "calendar.view.visiblehours" = 12;
+          "calendar.view-minimonth.showWeekNumber" = false;
         };
 
         userChrome = ''
