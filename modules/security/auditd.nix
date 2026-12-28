@@ -36,7 +36,7 @@ in {
           "-a always,exit -F arch=b64 -S delete_module -k module-unload"
           # skip systemd's own MS_REMOUNT|MS_RDONLY sandbox mounts, catch any rw remount
           "-a never,exit -F arch=b64 -S mount -F auid=unset -F a3&=0x21"
-          "-a always,exit -F arch=b64 -S mount -F a3&0x20 -k store-remount"
+          "-a always,exit -F arch=b64 -S mount -F euid=0 -F a3&0x20 -k store-remount"
           "-a always,exit -F arch=b64 -S mount_setattr -F auid!=unset -F euid=0 -k store-remount"
         ]
       );
