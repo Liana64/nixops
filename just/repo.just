@@ -8,7 +8,7 @@ verify host='':
     for kind in nixos home; do
       nix eval --json "{{ nixops_path }}#${kind}Configurations" --apply builtins.attrNames \
         | jq -r --arg k "$kind" --arg h {{ quote(host) }} '.[] | select($h == "" or . == $h or endswith("@" + $h)) | "\($k) \(.)"'
-    done | nl -w2 -nrz -s' ' | xargs -r -P4 -L1 sh -c '
+    done | nl -w2 -nrz -s' ' | xargs -r -P2 -L1 sh -c '
       case $2 in
         nixos) attr="nixosConfigurations.\"$3\".config.system.build.toplevel.drvPath" ;;
         home) attr="homeConfigurations.\"$3\".activationPackage.drvPath" ;;

@@ -42,6 +42,8 @@ in {
     "net.ipv4.conf.all.arp_announce" = 2;
   };
 
+  zramSwap.enable = true;
+
   services.btrfs.autoScrub = {
     enable = true;
     interval = "Fri *-*-1..7 10:00:00";

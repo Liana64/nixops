@@ -136,6 +136,17 @@
         "super+l" = "neighboring_window right";
       };
     };
+
+    systemd.user.slices.terminal.Slice = {
+      CPUWeight = 50;
+      MemoryMax = "60%";
+      MemorySwapMax = 0;
+    };
+    xdg.configFile."systemd/user/kitty-.scope.d/slice.conf".text = ''
+      [Scope]
+      Slice=terminal.slice
+    '';
+
     xdg.configFile."kitty/startup.session".text = ''
       new_tab
       launch --title home

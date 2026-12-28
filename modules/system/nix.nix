@@ -119,5 +119,12 @@
         # extra-trusted-public-keys = [inputs.self.keys.nixBuilder.m1];
       };
     };
+
+    systemd.slices.nix.sliceConfig = {
+      CPUWeight = "idle";
+      MemoryMax = "40%";
+      MemorySwapMax = 0;
+    };
+    systemd.services.nix-daemon.serviceConfig.Slice = "nix.slice";
   };
 }
