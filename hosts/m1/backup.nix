@@ -21,7 +21,6 @@ in {
     repositoryFile = config.sops.secrets."backup/restic-repo".path;
     passwordFile = config.sops.secrets."backup/restic-password".path;
     environmentFile = config.sops.secrets."backup/restic-env".path;
-    initialize = true;
     paths = [
       "/tank/users"
       "/tank/cluster/photos"

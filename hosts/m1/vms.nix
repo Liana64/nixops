@@ -1,8 +1,6 @@
 {libvirt, ...}: let
   inherit (libvirt) mkVM media;
 in {
-  virtualisation.libvirtd.qemu.verbatimConfig = ''namespaces = ["mount"]'';
-
   virtualisation.libvirt.connections."qemu:///system".domains = [
     (mkVM {
       name = "talos-nas";

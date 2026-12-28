@@ -82,7 +82,8 @@ in {
   systemd.services.nfs-ganesha = {
     wantedBy = ["multi-user.target"];
     requires = ["zfs-datasets.service"];
-    after = ["zfs-datasets.service" "network.target"];
+    wants = ["network-online.target"];
+    after = ["zfs-datasets.service" "network-online.target"];
     serviceConfig =
       removeAttrs hardening.confined ["SystemCallFilter" "ProcSubset"]
       // {

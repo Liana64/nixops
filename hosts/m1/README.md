@@ -7,7 +7,7 @@ It's called Media 1 (m1), because it's different from compute nodes. The host di
 At the m1 node-level, data stored in the NAS is backed up using two separate mechanisms:
 
 - Sanoid snapshots using Copy on Write (CoW) within ZFS, kind of like how BTRFS takes snapshots, and;
-- Restic snapshots are deduplicated, encrypted, and pushed off-site to Backblaze using a secret without write capability, i.e. into a locked S3 bucket
+- Restic snapshots are deduplicated, encrypted, and pushed off-site to Backblaze using a key without delete capability, so pruning only hides files until the bucket's lifecycle rule removes them
 
 For frequency of snapshots, see individual nix files.
 
