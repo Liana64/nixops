@@ -12,6 +12,7 @@
   libGL,
   libnotify,
   libpulseaudio,
+  libva,
   libxkbcommon,
   nss,
   pipewire,
@@ -36,13 +37,13 @@ in
 
     nativeBuildInputs = [autoPatchelfHook];
     buildInputs = [alsa-lib at-spi2-atk cups gtk3 libgbm libxkbcommon nss pipewire libxcomposite libxdamage libxrandr];
-    runtimeDependencies = map lib.getLib [libGL libnotify libpulseaudio systemdLibs];
+    runtimeDependencies = map lib.getLib [libGL libnotify libpulseaudio libva systemdLibs];
 
     installPhase = ''
       mkdir -p $out/bin $out/share/applications
       cp -r . $out/lib
       rm -rf $out/lib/{usr,AppRun,chrome-sandbox,fluxer.png,.DirIcon,*.desktop}
-      install -Dm444 usr/share/icons/hicolor/1024x1024/apps/fluxer.png -t $out/share/icons/hicolor/1024x1024/apps
+      cp -r usr/share/icons $out/share
       substitute app.fluxer.FluxerDesktop.desktop $out/share/applications/app.fluxer.FluxerDesktop.desktop \
         --replace-fail 'Exec=AppRun' 'Exec=fluxer' \
         --replace-fail '"/opt/Fluxer/fluxer"' 'fluxer'
