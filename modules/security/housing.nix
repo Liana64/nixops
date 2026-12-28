@@ -436,6 +436,7 @@ in {
               portalUrls
               portalPdf
               sharedDrop
+              aspects.calendar
               aspects.halloy
               aspects.iamb
               aspects.obsidian
@@ -456,8 +457,8 @@ in {
           pulseAudio.enable = true;
           namespacing.proc = true;
           documentPortal.enable = true;
-          sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.freedesktop.secrets" "org.kde.StatusNotifierWatcher"];
-          sessionDbus.own = ["org.freedesktop.StatusNotifierItem-2-1"];
+          sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.freedesktop.secrets" "org.gnome.evolution.dataserver.*" "org.kde.StatusNotifierWatcher"];
+          sessionDbus.own = ["org.freedesktop.StatusNotifierItem-2-1" "org.gnome.Calendar"];
           landlock = {
             # discord voice gateways use any cloudflare https port
             connectTcpPorts = [443 1025 1143 2053 2083 2087 2096 6697 8443];
@@ -788,8 +789,7 @@ in {
 
       tools = {
         hm.config = {
-          imports = base ++ [houseTitle aspects.keyboard aspects.y2dl];
-          home.packages = [pkgs.supercell-wx];
+          imports = base ++ [houseTitle aspects.keyboard aspects.supercellWx aspects.y2dl];
         };
         exportDesktopEntries = true;
         capabilities = {

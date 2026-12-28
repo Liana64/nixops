@@ -68,6 +68,7 @@
       "auditd"
       "auditdWorkstation"
       "boot"
+      "calendar"
       "compositor"
       "email"
       "faillock"

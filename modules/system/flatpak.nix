@@ -4,7 +4,6 @@
     overrides = {
       "com.rustdesk.RustDesk".Context.filesystems = "!home;xdg-download";
       "org.gnome.Calculator".Context.sockets = "!fallback-x11;!x11";
-      "org.gnome.Calendar".Context.sockets = "!fallback-x11;!x11";
       "org.gnome.Snapshot".Context.sockets = "!fallback-x11;!x11";
     };
   in {
@@ -16,32 +15,14 @@
   };
 
   flake.modules.nixos.flatpak = {
-    lib,
     pkgs,
     hardening,
     ...
-  }: let
-    # Calendar's host backend; the gtk4 build is planify's (no webkit 4.1, prompter, or alarm-notify)
-    eds = pkgs.evolution-data-server-gtk4;
-    edsDirs = ["%h/.config/evolution" "%h/.local/share/evolution" "%h/.cache/evolution"];
-  in {
+  }: {
     # flatpaks are pretty good at sandboxing, so we ought to use them when available
     services.flatpak = {
       enable = true;
     };
-
-    services.dbus.packages = [eds];
-    systemd.packages = [eds];
-    systemd.user.tmpfiles.rules = map (d: "d ${d} 0700 - - -") edsDirs;
-    systemd.user.services = lib.genAttrs ["evolution-source-registry" "evolution-calendar-factory" "evolution-addressbook-factory"] (_: {
-      serviceConfig =
-        hardening.confined
-        // {
-          ProtectHome = "tmpfs";
-          BindPaths = ["%t/bus" "-%t/dconf"] ++ edsDirs;
-          BindReadOnlyPaths = "-%h/.config/dconf";
-        };
-    });
 
     systemd.services.flatpak-repo = {
       after = ["network-online.target" "nss-lookup.target"];
@@ -58,15 +39,12 @@
         flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
         desired=(
-          org.gnome.Calculator
           org.gnome.Showtime
           org.gnome.Loupe
           org.gnome.Maps
           org.gnome.TextEditor
           org.gnome.Snapshot
           org.gnome.Characters
-          org.gnome.Calendar
-          dev.bragefuglseth.Fretboard
           org.localsend.localsend_app
           com.rustdesk.RustDesk
           com.github.tchx84.Flatseal
