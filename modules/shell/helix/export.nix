@@ -26,7 +26,7 @@
       languages
       // {
         language-server = servers // {yaml-language-server = dropSchemas servers.yaml-language-server;};
-        language = builtins.filter (l: l.name != "nix") languages.language;
+        language = builtins.filter (l: !(l ? language-servers)) languages.language;
       }
     );
 

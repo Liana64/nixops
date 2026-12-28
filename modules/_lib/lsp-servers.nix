@@ -1,11 +1,28 @@
-# @desc: language servers confined by nix-housing, keyed by helix server name (not imported; consumed by helix/lsp.nix and agentic.nix)
+# @desc: language servers and linters confined by nix-housing, servers keyed by helix name (not imported; consumed by helix/lsp.nix, agentic.nix and the devshells)
 {
   pkgs,
   housing,
-  flakePath,
+  flakePath ? null,
 }: let
   inherit (pkgs) lib;
   inherit ((housing.lib {inherit pkgs;})) confine;
+
+  goEnv = {
+    prelude = ''
+      export GOMODCACHE=''${GOMODCACHE:-''${GOPATH:-$HOME/go}/pkg/mod} GOPROXY=off
+    '';
+    roDirs = ["$GOMODCACHE"];
+  };
+
+  # confinement does not nest: the bare tool must come ahead of the devshell's wrapper
+  first = package: "PATH=${lib.makeBinPath [package]}:$PATH";
+
+  golangci =
+    goEnv
+    // {
+      package = pkgs.golangci-lint;
+      prelude = goEnv.prelude + first pkgs.golangci-lint;
+    };
 in
   lib.mapAttrs (name: args: confine ({inherit name;} // args)) {
     # runs whichever server it is handed
@@ -16,6 +33,14 @@ in
     marksman = {
       package = pkgs.marksman;
       roDirs = ["/proc"];
+    };
+    oxfmt = {
+      package = pkgs.oxfmt;
+      args = ["--lsp"];
+    };
+    oxlint = {
+      package = pkgs.oxlint;
+      args = ["--lsp"];
     };
     # schemas are fetched out here, into a cache the server can read but not plant symlinks in
     yaml-language-server = {
@@ -37,12 +62,17 @@ in
       roDirs = ["$YAML_SCHEMAS"];
     };
 
-    gopls = {
-      package = pkgs.gopls;
-      prelude = ''
-        export GOMODCACHE=''${GOMODCACHE:-''${GOPATH:-$HOME/go}/pkg/mod} GOPROXY=off
-      '';
-      roDirs = ["$GOMODCACHE"];
+    gopls = goEnv // {package = pkgs.gopls;};
+    golangci-lint = golangci;
+    golangci-lint-lsp =
+      golangci
+      // {
+        name = "golangci-lint-langserver";
+        package = pkgs.golangci-lint-langserver;
+      };
+    hlint = {
+      package = pkgs.hlint;
+      prelude = first pkgs.hlint;
     };
 
     nixd = {
