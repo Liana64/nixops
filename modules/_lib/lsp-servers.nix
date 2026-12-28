@@ -4,9 +4,10 @@
   housing,
   flakePath,
 }: let
+  inherit (pkgs) lib;
   inherit ((housing.lib {inherit pkgs;})) confine;
 in
-  pkgs.lib.mapAttrs (name: args: confine ({inherit name;} // args)) {
+  lib.mapAttrs (name: args: confine ({inherit name;} // args)) {
     # runs whichever server it is handed
     any.name = "env";
 
@@ -16,7 +17,25 @@ in
       package = pkgs.marksman;
       roDirs = ["/proc"];
     };
-    yaml-language-server.package = pkgs.yaml-language-server;
+    # schemas are fetched out here, into a cache the server can read but not plant symlinks in
+    yaml-language-server = {
+      package = pkgs.yaml-language-server.overrideAttrs (old: {
+        postInstall =
+          (old.postInstall or "")
+          + ''
+            substituteInPlace $out/lib/node_modules/yaml-language-server/out/server/src/languageservice/services/schemaRequestHandler.js \
+              --replace-fail "if (scheme === 'http' || scheme === 'https') {" \
+              "if (scheme === 'http' || scheme === 'https') { return fs.readFile((0, path_1.join)(process.env.YAML_SCHEMAS, encodeURIComponent(uri)), 'UTF-8');"
+          '';
+      });
+      prelude = ''
+        export YAML_SCHEMAS=''${XDG_CACHE_HOME:-$HOME/.cache}/yaml-schemas
+        ${pkgs.coreutils}/bin/mkdir -p "$YAML_SCHEMAS"
+        { [ -z "$root" ] || ${lib.getExe pkgs.ripgrep} --no-config --hidden -oIN -g '*.{yaml,yml}' -r '$1' '^\s*#.*\$schema=(https://[^\s#]+)' "$root" || true; } \
+          | ${lib.getExe pkgs.nodejs} ${../bin/yaml-schemas.js} "$YAML_SCHEMAS" || true
+      '';
+      roDirs = ["$YAML_SCHEMAS"];
+    };
 
     gopls = {
       package = pkgs.gopls;
