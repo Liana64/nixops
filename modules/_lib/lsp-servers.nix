@@ -1,53 +1,53 @@
-# @desc: bubblewrap-confined language servers (not imported; consumed by shell/lsp.nix)
-{pkgs}: let
-  inherit (pkgs) lib;
-
-  confine = {
-    name,
-    package,
-    net ? false,
-    homePaths ? [],
-  }: let
-    binds = lib.concatMapStringsSep " " (p: ''--bind "$HOME/${p}" "$HOME/${p}"'') homePaths;
-  in
-    pkgs.writeShellScriptBin name ''
-      set -eu
-      # bind the repo, not $PWD: servers started from a subdir still need the whole project
-      root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || printf '%s' "$PWD")
-      case $root in
-        "$HOME" | /)
-          printf '${name}: refusing to sandbox %s\n' "$root" >&2
-          exit 1
-          ;;
-      esac
-      ${lib.concatMapStrings (p: ''mkdir -p "$HOME/${p}"'' + "\n") homePaths}
-      exec ${pkgs.bubblewrap}/bin/bwrap \
-        --ro-bind /nix/store /nix/store \
-        --ro-bind /etc /etc \
-        --ro-bind /run/current-system/sw /run/current-system/sw \
-        --ro-bind-try "$HOME/.nix-profile" "$HOME/.nix-profile" \
-        --proc /proc --dev /dev --tmpfs /tmp \
-        --bind "$root" "$root" --chdir "$PWD" ${binds} \
-        --unshare-all ${lib.optionalString net "--share-net"} \
-        --new-session --die-with-parent \
-        ${package}/bin/${name} "$@"
-    '';
+# @desc: language servers confined by nix-housing, keyed by helix server name (not imported; consumed by helix/lsp.nix and agentic.nix)
+{
+  pkgs,
+  housing,
+  flakePath,
+}: let
+  inherit ((housing.lib {inherit pkgs;})) confine;
 in
-  # $HOME is never bound, so ~/.ssh and ~/.gnupg are invisible to build scripts,
-  # proc macros and anything else a server executes out of the project
-  lib.mapAttrs (name: args:
-    confine ({
-        inherit name;
-        package = pkgs.${name};
-      }
-      // args)) {
-    nil = {};
-    nixd = {};
-    marksman = {};
-    lua-language-server = {homePaths = [".cache/lua-language-server"];};
-    # cargo re-downloads the whole crates.io index on every start without its home
+  pkgs.lib.mapAttrs (name: args: confine ({inherit name;} // args)) {
+    # runs whichever server it is handed
+    any.name = "env";
+
+    bash-language-server.package = pkgs.bash-language-server;
+    lua-language-server.package = pkgs.lua-language-server;
+    marksman = {
+      package = pkgs.marksman;
+      roDirs = ["/proc"];
+    };
+    yaml-language-server.package = pkgs.yaml-language-server;
+
+    gopls = {
+      package = pkgs.gopls;
+      prelude = ''
+        export GOMODCACHE=''${GOMODCACHE:-''${GOPATH:-$HOME/go}/pkg/mod} GOPROXY=off
+      '';
+      roDirs = ["$GOMODCACHE"];
+    };
+
+    nixd = {
+      package = pkgs.nixd;
+      # its own client poll, against getppid; 0 is always alive and stdin EOF still ends it
+      args = ["--clientProcessId=0"];
+      # the system registry pins nixpkgs, the global one is a download
+      prelude = ''
+        export NIX_CONFIG="''${NIX_CONFIG:-}"$'\nflake-registry ='
+      '';
+      roDirs = [flakePath "/etc/nix"];
+      socketFiles = ["/nix/var/nix/daemon-socket/socket"];
+    };
+
+    # target/ stays private: artifacts built in here must never be run by an outside cargo
     rust-analyzer = {
-      net = true;
-      homePaths = [".cargo"];
+      package = pkgs.rust-analyzer;
+      prelude = ''
+        export CARGO_SHARED=''${CARGO_HOME:-$HOME/.cargo}
+        export CARGO_HOME=$CONFINE_HOME/cargo CARGO_TARGET_DIR=$CONFINE_HOME/target CARGO_NET_OFFLINE=true
+        ${pkgs.coreutils}/bin/mkdir -p "$CARGO_HOME"/{registry,git}
+        ${pkgs.coreutils}/bin/ln -sfn "$CARGO_SHARED"/registry/{cache,index} "$CARGO_HOME/registry"
+        ${pkgs.coreutils}/bin/ln -sfn "$CARGO_SHARED/git/db" "$CARGO_HOME/git"
+      '';
+      roDirs = ["$CARGO_SHARED/registry/cache" "$CARGO_SHARED/registry/index" "$CARGO_SHARED/git/db"];
     };
   }

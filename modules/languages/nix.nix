@@ -13,11 +13,8 @@
       else osConfig.networking.hostName;
     flake = ''builtins.getFlake "${flakePath}"'';
   in {
-    programs.helix.extraPackages = [pkgs.nixd];
-
     programs.helix.languages = {
       language-server.nixd = {
-        command = "nixd";
         config.nixd = {
           nixpkgs.expr = "import (${flake}).inputs.nixpkgs { }";
           options.nixos.expr = "(${flake}).nixosConfigurations.${host}.options";

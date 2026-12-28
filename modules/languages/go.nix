@@ -20,8 +20,6 @@ _: {
     ...
   }: {
     programs.helix = {
-      extraPackages = [pkgs.gopls];
-
       languages.language = [
         {
           name = "go";

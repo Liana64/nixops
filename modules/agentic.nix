@@ -5,6 +5,7 @@
   flake.modules.homeManager.agentic = {
     lib,
     nixpkgs-unstable,
+    pkgs,
     hardening,
     flakePath,
     ...
@@ -17,6 +18,10 @@
           "Bash(nix develop ${sel}-c cargo ${cmd} *)"
         ]) ["build" "check" "clippy" "fmt" "test"])
       ["" ". "];
+    lspServers = import ./_lib/lsp-servers.nix {
+      inherit pkgs flakePath;
+      housing = inputs.nix-housing;
+    };
     kubectlReads =
       lib.concatMap
       (ns: map (verb: "Bash(kubectl -n ${ns} ${verb} *)") ["describe" "get" "logs" "rollout status" "top" "wait"])
@@ -29,6 +34,7 @@
     agentic.claude = {
       enable = true;
       package = nixpkgs-unstable.claude-code;
+      lspCommand = server: lib.getExe lspServers.${server.meta.mainProgram};
       # host tooling the base list cannot know about; nix develop -c pins only cargo
       permissions.allow =
         [

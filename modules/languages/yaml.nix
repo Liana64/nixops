@@ -29,8 +29,6 @@
     # languages.toml cannot hold store paths, so the schemas materialize under ~/.config.
     dir = "${config.xdg.configHome}/helix/schemas";
   in {
-    programs.helix.extraPackages = [pkgs.yaml-language-server];
-
     xdg.configFile = lib.mapAttrs' (name: {
       url,
       hash,

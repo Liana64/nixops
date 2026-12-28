@@ -18,7 +18,7 @@
     hm = config.flake.homeConfigurations."${user.name}@framework".config;
     inherit (hm.programs.helix) languages;
 
-    servers = builtins.removeAttrs languages.language-server ["nixd"];
+    servers = lib.filterAttrs (_: s: s != {}) (lib.mapAttrs (_: s: builtins.removeAttrs s ["command"]) (builtins.removeAttrs languages.language-server ["nixd"]));
 
     dropSchemas = srv: srv // {config = srv.config // {yaml = builtins.removeAttrs srv.config.yaml ["schemas"];};};
 
