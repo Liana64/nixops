@@ -78,3 +78,18 @@
              navigationDown: null
          }
      }
+--- a/containments/homescreen/plugin/applicationlistmodel.cpp
++++ b/containments/homescreen/plugin/applicationlistmodel.cpp
+@@ -95,7 +95,11 @@
+         return true;
+     };
+
+-    return KApplicationTrader::query(filter);
++    KService::List apps = KApplicationTrader::query(filter);
++    std::stable_partition(apps.begin(), apps.end(), [](const KService::Ptr &service) {
++        return service->storageId() != QLatin1String("app.fluxer.FluxerDesktop.desktop");
++    });
++    return apps;
+ }
+
+ void ApplicationListModel::loadApplications()
