@@ -51,6 +51,21 @@
         };
     };
 
+    # Connections can die silently during suspend. HTTP/2 clients without timeouts (Cinny) keep
+    # reusing them until the kernel gives up, ~15min later; a reset makes them reconnect.
+    systemd.services.drop-stale-https = {
+      description = "Abort HTTPS connections left over from before suspend";
+      wantedBy = ["suspend.target"];
+      after = ["suspend.target"];
+      serviceConfig =
+        hardening.confined
+        // {
+          Type = "oneshot";
+          ExecStart = "${pkgs.iproute2}/bin/ss --tcp --kill dport = :443";
+          CapabilityBoundingSet = "CAP_NET_ADMIN";
+        };
+    };
+
     services.logind.settings.Login.HandleLidSwitch = "suspend";
     services.logind.settings.Login.HandleLidSwitchExternalPower = "suspend";
     services.logind.settings.Login.HandleLidSwitchDocked = "ignore";
