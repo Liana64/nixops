@@ -38,7 +38,10 @@ _: {
       askPassword = lib.getExe askpass;
     };
 
-    environment.variables.SSH_ASKPASS_REQUIRE = "prefer";
+    environment.variables = {
+      SSH_ASKPASS_REQUIRE = "prefer";
+      SUDO_ASKPASS = config.programs.ssh.askPassword;
+    };
 
     services.gnome.gnome-keyring = {
       enable = true;
