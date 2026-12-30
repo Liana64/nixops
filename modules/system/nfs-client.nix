@@ -1,4 +1,4 @@
-# @desc: NFS v4 client + lazy automounts of m1 exports under /mnt/m1, armed once NetworkManager brings a link up
+# @desc: NFS v4 client + lazy automounts of m1 exports under /mnt/m1, armed and reconnected on link up
 {
   lib,
   user,
@@ -13,7 +13,7 @@
       type = "nfs4";
       what = "home.storage.milberry.org:/tank/${path}";
       where = "/mnt/m1/${name}";
-      options = lib.concatStringsSep "," (["soft" "timeo=30" "retrans=2" "retry=0"] ++ extraOptions);
+      options = lib.concatStringsSep "," (["soft" "timeo=30" "retrans=2" "retry=0" "x-gvfs-notrash"] ++ extraOptions);
       mountConfig.TimeoutSec = "15s";
     };
     shares = [
@@ -39,8 +39,9 @@
 
     networking.networkmanager.dispatcherScripts = [
       {
-        source = pkgs.writeShellScript "start-m1-automounts" ''
+        source = pkgs.writeShellScript "refresh-m1-mounts" ''
           [ "$2" = up ] && [ "$1" != lo ] || exit 0
+          ${lib.getExe' pkgs.iproute2 "ss"} --tcp --kill dport = :2049
           exec ${lib.getExe' config.systemd.package "systemctl"} start --no-block m1-automounts.target
         '';
       }
