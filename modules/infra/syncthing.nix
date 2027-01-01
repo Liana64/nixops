@@ -15,6 +15,7 @@ in {
     devices = {
       framework.id = "GD6R65V-3NAAPLY-FMWVDMY-AHQGZEK-LZXXMAL-HKLP33W-J6CHSNF-O6BI6AY";
       maxine-framework.id = "WI6FCGN-NBVKCAD-7TC72I4-CFJ7TSA-LKKTXQW-Z22YJES-6CGUKMC-CSQ6LQQ";
+      phone.id = "EZA4LAY-FIFEHB6-JXRLKXO-XOBSEKX-WXQR6PD-LSRUK42-EEN4MMA-HOGTWAC";
       m1 = {
         id = "DZMCSC2-3MUIPEU-SUXQXEH-OYRESED-DWAXB3H-O3ZTUUI-QN4VM4C-ZVUIHAB";
         addresses = ["tcp://${net.hstore.hosts.m1}:22000"];
@@ -30,7 +31,7 @@ in {
     };
 
     folders = let
-      mine = ["m1" "framework"];
+      liana = ["m1" "framework" "phone"];
       maxine = ["m1" "maxine-framework"];
       games = ["m1" "catbox" "steam-deck"];
       history = {
@@ -56,55 +57,55 @@ in {
         label = "${user.fullName} Projects";
         owner = user.name;
         path = "Projects";
-        devices = mine;
+        devices = liana;
       };
       "dqjzb-kwqzh" = {
         label = "${user.fullName} Photos";
         owner = user.name;
         path = "Media/Photos";
-        devices = mine;
+        devices = liana;
       };
       "pcem2-vtzke" = {
         label = "${user.fullName} Videos";
         owner = user.name;
         path = "Media/Videos";
-        devices = mine;
+        devices = liana;
       };
       "nnbty-vi2es" = {
         label = "${user.fullName} Screenshots";
         owner = user.name;
         path = "Media/Screenshots";
-        devices = mine;
+        devices = liana;
       };
       "etaus-cy9u5" = {
         label = "${user.fullName} Notebook";
         owner = user.name;
         path = "Notebook";
-        devices = mine;
+        devices = liana;
       };
       "itxfi-cig7x" = {
         label = "Shared Reference";
         owner = "shared";
         path = "Shared/Reference";
-        devices = mine;
+        devices = liana;
       };
       "kslaa-vounv" = {
         label = "${user.fullName} Documents";
         owner = user.name;
         path = "Documents";
-        devices = mine;
+        devices = liana;
       };
       "z443t-7mcjh" = {
         label = "${user.fullName} Pictures";
         owner = user.name;
         path = "Media/Pictures";
-        devices = mine;
+        devices = liana;
       };
       "zd95a-syzmp" = {
         label = "Shared Family";
         owner = "shared";
         path = "Shared/Family";
-        devices = mine;
+        devices = liana;
       };
       "grcx4-ny7sk" = {
         label = "Maxine Important Files";
