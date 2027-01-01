@@ -11,11 +11,11 @@
         "sazhe": "sazhe"
       },
       "locked": {
-        "lastModified": 1798823024,
-        "narHash": "sha256-Bvlgrd/L5Y2nBhZKrB4ShANngUpqXzr/a0dVAWVNO1E=",
+        "lastModified": 1798843662,
+        "narHash": "sha256-60BCNJGeet+XloWstgl+zsscGWxxqx3aMRwtDsnRhQM=",
         "ref": "refs/heads/main",
-        "rev": "f89955da6afcec9418b659b3178c04a18f573657",
-        "revCount": 32,
+        "rev": "4a140c85fecb73d52c5ae5047ab82fbf30ae09d4",
+        "revCount": 33,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/agentic.git"
       },
