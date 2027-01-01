@@ -18,7 +18,7 @@
         # Terminal
         "x-scheme-handler/terminal" = "kitty.desktop";
 
-        # PDF → throwaway Firefox in web-ephemeral, staged by open-pdf (housing.nix)
+        # PDF → throwaway Firefox in web-ephemeral, staged by open-pdf (housing/web-ephemeral.nix)
         "application/pdf" = "open-pdf.desktop";
 
         # Plain text
