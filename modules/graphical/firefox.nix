@@ -221,6 +221,16 @@
               urls = [{template = "https://www.protondb.com/search?q={searchTerms}";}];
               definedAliases = ["@pr"];
             };
+            etymonline = {
+              name = "etymonline";
+              urls = [{template = "https://www.etymonline.com/search?type=root&q={searchTerms}";}];
+              definedAliases = ["@etym"];
+            };
+            wiktionary = {
+              name = "Wiktionary";
+              urls = [{template = "https://en.wiktionary.org/w/index.php?search={searchTerms}#Etymology";}];
+              definedAliases = ["@wkt"];
+            };
             bing.metaData.hidden = true;
           };
         };
