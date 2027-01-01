@@ -9,7 +9,7 @@
     ...
   }: let
     inherit (config.housing.houses.work) capabilitiesEvaluated hm houseHomeDir runner;
-    dirs = ["$NIX_HOUSING_REAL_HOME/Documents" house.drop];
+    dirs = ["$NIX_HOUSING_REAL_HOME/Notebook" "$NIX_HOUSING_REAL_HOME/Documents" house.drop];
 
     officeTypes = [
       "application/vnd.oasis.opendocument.text"
@@ -46,6 +46,11 @@
             aspects.thunderbird
           ];
         home.packages = [pkgs.gimp pkgs.libreoffice];
+        home.activation.linkNotebook = lib.hm.dag.entryBefore ["obsidianAdopt" "checkLinkTargets"] ''
+          if [ ! -e "$HOME/Notebook" ] && [ ! -L "$HOME/Notebook" ]; then
+            ln -s "$NIX_HOUSING_REAL_HOME/Notebook" "$HOME/Notebook"
+          fi
+        '';
         programs.thunderbird.profiles.default.settings."pdfjs.disabled" = true;
         xdg.mimeApps.defaultApplications =
           lib.genAttrs ["x-scheme-handler/mailto" "x-scheme-handler/mid" "message/rfc822"] (_: lib.mkForce "thunderbird.desktop");

@@ -62,7 +62,7 @@
           "Bash(kubectl top *)"
           "Bash(task --list)"
           "Bash(task --list-all)"
-          "Read(~/houses/work/Notebook/Files/18 Recipes/**)"
+          "Read(~/Notebook/Files/18 Recipes/**)"
         ]
         ++ cargoDevshell
         ++ kubectlReads;

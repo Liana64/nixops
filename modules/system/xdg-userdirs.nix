@@ -16,7 +16,7 @@
       templates = null;
 
       extraConfig = {
-        XDG_NOTEBOOK_DIR = "${config.housing.houses.work.houseHomeDir}/Notebook";
+        XDG_NOTEBOOK_DIR = "${config.home.homeDirectory}/Notebook";
         XDG_REFERENCE_DIR = "${config.home.homeDirectory}/Reference";
         XDG_PROJECTS_DIR = "${config.home.homeDirectory}/Projects";
         XDG_BACKUPS_DIR = "${config.home.homeDirectory}/Backups";
