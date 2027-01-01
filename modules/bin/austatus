@@ -8,7 +8,7 @@ set -euo pipefail
 export LC_TIME=C
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 
-ack=/var/lib/audit-wall/ack # must match modules/security/auditd.nix
+ack=/var/lib/audit-wall/ack # must match modules/security/auditd/wall.nix
 
 if [ "${1:-}" = ack ]; then
   date '+%m/%d/%Y %T' >"$ack"
