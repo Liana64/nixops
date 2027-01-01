@@ -56,12 +56,11 @@
         wrapProgram $out/bin/waybar-reboot        --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [coreutils gnused gnugrep jq systemd])}
       '';
     };
-    # Toggle BT via BlueZ HCI power, never rfkill: rfkill power-gates the MT7925
-    # BT-USB function and it fails to re-enumerate on unblock (descriptor read -110).
     btToggle = pkgs.writeShellScript "bt-toggle" ''
       if ${pkgs.bluez}/bin/bluetoothctl show | grep -q 'Powered: yes'; then
         ${pkgs.bluez}/bin/bluetoothctl power off
       else
+        ${pkgs.util-linux}/bin/rfkill unblock bluetooth
         ${pkgs.bluez}/bin/bluetoothctl power on
       fi
     '';
@@ -562,7 +561,7 @@
             tooltip-format-connected = "{controller_alias}\t{controller_address}\n\n{device_enumerate}";
             tooltip-format-enumerate-connected = "{device_alias}\t{device_address}";
             on-click = launch "${pkgs.blueman}/bin/blueman-manager";
-            on-click-right = "${btToggle}";
+            on-click-right = launch "${btToggle}";
           };
 
           pulseaudio = {
