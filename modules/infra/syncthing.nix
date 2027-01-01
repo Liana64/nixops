@@ -57,7 +57,6 @@ in {
         owner = user.name;
         path = "Projects";
         devices = mine;
-        ignores = ["/External"];
       };
       "dqjzb-kwqzh" = {
         label = "${user.fullName} Photos";
