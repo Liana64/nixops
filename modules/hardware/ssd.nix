@@ -10,10 +10,9 @@
     scrubCfg = config.services.btrfs.autoScrub;
     scrubUnits = map (fs: "btrfs-scrub-${utils.escapeSystemdPath fs}") scrubCfg.fileSystems;
   in {
-    systemd.timers = lib.mkIf scrubCfg.enable (lib.genAttrs scrubUnits (_: {
-      wantedBy = ["suspend.target"];
-      after = ["suspend.target"];
-    }));
+    powerManagement.resumeCommands = lib.mkIf scrubCfg.enable ''
+      systemctl start ${lib.escapeShellArgs (map (u: "${u}.timer") scrubUnits)}
+    '';
 
     services.fstrim.enable = lib.mkDefault true;
     services.smartd.enable = true;
