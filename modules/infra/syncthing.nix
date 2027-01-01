@@ -15,10 +15,6 @@ in {
     devices = {
       framework.id = "GD6R65V-3NAAPLY-FMWVDMY-AHQGZEK-LZXXMAL-HKLP33W-J6CHSNF-O6BI6AY";
       maxine-framework.id = "WI6FCGN-NBVKCAD-7TC72I4-CFJ7TSA-LKKTXQW-Z22YJES-6CGUKMC-CSQ6LQQ";
-      cluster = {
-        id = "ENNUNJO-JHR527S-JMMU6IJ-UBA4CL6-CRRPWB4-2GOGD6X-DVIJNJY-DPJLPAR";
-        addresses = ["tcp://${net.cluster.hosts.syncthing}:22000"];
-      };
       m1 = {
         id = "DZMCSC2-3MUIPEU-SUXQXEH-OYRESED-DWAXB3H-O3ZTUUI-QN4VM4C-ZVUIHAB";
         addresses = ["tcp://${net.hstore.hosts.m1}:22000"];
@@ -34,7 +30,7 @@ in {
     };
 
     folders = let
-      mine = ["m1" "framework" "cluster"];
+      mine = ["m1" "framework"];
       maxine = ["m1" "maxine-framework"];
       games = ["m1" "catbox" "steam-deck"];
       history = {
@@ -84,7 +80,7 @@ in {
       "etaus-cy9u5" = {
         label = "${user.fullName} Notebook";
         owner = user.name;
-        path = "houses/work/Notebook";
+        path = "Notebook";
         devices = mine;
       };
       "itxfi-cig7x" = {
