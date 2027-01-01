@@ -7,14 +7,15 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "sazhe": "sazhe"
       },
       "locked": {
-        "lastModified": 1798597702,
-        "narHash": "sha256-1mKwX74KV9SMfaDRJaY+BRp2ERMhccUGAfCBYxDfe/A=",
+        "lastModified": 1798823024,
+        "narHash": "sha256-Bvlgrd/L5Y2nBhZKrB4ShANngUpqXzr/a0dVAWVNO1E=",
         "ref": "refs/heads/main",
-        "rev": "b99f0f22a2da95d44b64e29b1dc8a01d25c220dc",
-        "revCount": 29,
+        "rev": "f89955da6afcec9418b659b3178c04a18f573657",
+        "revCount": 32,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/agentic.git"
       },
@@ -433,6 +434,27 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "type": "github"
+      }
+    },
+    "sazhe": {
+      "inputs": {
+        "nixpkgs": [
+          "agentic",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798822994,
+        "narHash": "sha256-rx68gagGYnWRElaIXox8AEmnnYtlvZsYfvqLRwxFYFs=",
+        "ref": "refs/heads/main",
+        "rev": "a475591bf68e8f6f0e2ccda17678adf41470444b",
+        "revCount": 4,
+        "type": "git",
+        "url": "ssh://git@git.milberry.org/liana/sazhe.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@git.milberry.org/liana/sazhe.git"
       }
     },
     "secrets": {
