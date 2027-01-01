@@ -47,8 +47,8 @@ in {
       inherit aspects;
       house = {
         inherit drop;
-        projects = "$NIX_HOUSING_REAL_HOME/Projects";
-        realProjects = "${config.home.homeDirectory}/Projects";
+        code = "$NIX_HOUSING_REAL_HOME/Code";
+        realCode = "${config.home.homeDirectory}/Code";
         velesDir = "$NIX_HOUSING_REAL_HOME/houses/shared/veles";
 
         intake = import ../../_lib/house-intake.nix {inherit pkgs lib hardening config;};

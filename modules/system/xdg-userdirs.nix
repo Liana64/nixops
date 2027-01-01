@@ -18,6 +18,7 @@
       extraConfig = {
         XDG_NOTEBOOK_DIR = "${config.home.homeDirectory}/Notebook";
         XDG_REFERENCE_DIR = "${config.home.homeDirectory}/Reference";
+        XDG_CODE_DIR = "${config.home.homeDirectory}/Code";
         XDG_PROJECTS_DIR = "${config.home.homeDirectory}/Projects";
         XDG_BACKUPS_DIR = "${config.home.homeDirectory}/Backups";
         XDG_MEDIA_DIR = "${config.home.homeDirectory}/Media";

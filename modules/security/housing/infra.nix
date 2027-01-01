@@ -8,7 +8,7 @@
     housing.houses.infra = {
       accent = "#49aa19";
       hm.config.dconf.enable = false;
-      hm.config.programs.zsh.initContent = ''[[ -o login ]] && cd "${house.projects}/Software/home-infra"'';
+      hm.config.programs.zsh.initContent = ''[[ -o login ]] && cd "${house.code}/git.milberry.org/liana/home-infra"'';
       hm.config.imports =
         house.base
         ++ [
@@ -25,7 +25,7 @@
         house.vaultClientGrants
         // {
           connectTcpPorts = [22 6443];
-          rwDirs = [house.projects house.drop house.velesDir];
+          rwDirs = [house.code house.drop house.velesDir];
         };
     };
   };

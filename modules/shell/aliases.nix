@@ -7,9 +7,9 @@
     flakePath,
     ...
   }: let
-    software = "${config.home.homeDirectory}/Projects/Software";
-    drafts = "${software}/drafts";
-    docs = "${software}/docs";
+    milberry = "${config.home.homeDirectory}/Code/git.milberry.org/liana";
+    drafts = "${milberry}/drafts";
+    docs = "${milberry}/docs";
     mirrors = "/mnt/m1/shared/Mirrors";
     edit = dir: "cd ${dir} && hx .";
     ceremony = "d=$(mktemp -d /run/user/$UID/ceremony.XXX) && cd \"$d\"";

@@ -1,4 +1,4 @@
-# @desc: dev house: agents and tooling over ~/Projects
+# @desc: dev house: agents and tooling over ~/Code
 {...}: {
   flake.modules.homeManager.housing = {
     aspects,
@@ -21,8 +21,8 @@
           aspects.helix
           aspects.veles
           ({config, ...}: {
-            home.file.Projects.source = config.lib.file.mkOutOfStoreSymlink house.realProjects;
-            agentic.workspace = lib.mkForce house.realProjects;
+            home.file.Code.source = config.lib.file.mkOutOfStoreSymlink house.realCode;
+            agentic.workspace = lib.mkForce house.realCode;
           })
         ];
       capabilities.namespacing.proc = true;
@@ -33,7 +33,7 @@
           bindTcpPorts = [0];
           roDirs = ["/etc/claude-code"];
           roFiles = ["/var/secrets/eek/gateway-key"];
-          rwDirs = [house.projects house.drop house.velesDir];
+          rwDirs = [house.code house.drop house.velesDir];
         };
     };
 

@@ -63,7 +63,7 @@
             ExecStart = "${lib.getExe (import ../../_lib/veles.nix pkgs)} accept";
             Environment = "XDG_STATE_HOME=%S";
             ProtectHome = "tmpfs";
-            BindPaths = ["%S/veles" "-%h/Projects"];
+            BindPaths = ["%S/veles" "-%h/Code"];
             ReadWritePaths = ["-${flakePath}"];
           };
       };
