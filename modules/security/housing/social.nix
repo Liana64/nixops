@@ -30,5 +30,7 @@
         execWrappers = {inherit (house) privateShm;};
       };
     };
+
+    wayland.windowManager.sway.config.keybindings = house.binds {s = "workspace 5:s; exec house-social cinny";};
   };
 }

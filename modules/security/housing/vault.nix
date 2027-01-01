@@ -25,6 +25,7 @@
       Service = {
         ExecStart = "${config.housing.houses.vault.runner}/bin/house-vault ${pkgs.gnupg}/bin/gpg-agent --daemon --no-detach";
         Restart = "on-failure";
+        Slice = "house-vault.slice";
       };
       Unit.After = ["graphical-session.target"];
       Install.WantedBy = ["graphical-session.target"];

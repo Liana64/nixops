@@ -90,7 +90,7 @@
           fi
           [ -S "$XDG_RUNTIME_DIR/systemd/private" ] || exec "$@"
           exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect \
-            -p Wants=ephemeral-socks.socket -p After=ephemeral-socks.socket -- "$@"
+            --slice=house-web-ephemeral.slice -p Wants=ephemeral-socks.socket -p After=ephemeral-socks.socket -- "$@"
         '';
       };
     };

@@ -18,5 +18,7 @@
         landlock.deviceFiles = house.video;
       };
     };
+
+    wayland.windowManager.sway.config.keybindings = house.binds {z = "exec house-web-public zoom-web";};
   };
 }

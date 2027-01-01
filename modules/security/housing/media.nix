@@ -30,5 +30,10 @@
         '';
       };
     };
+
+    wayland.windowManager.sway.config = {
+      keybindings = house.binds {x = "workspace 8:x; exec house-media fooyin";};
+      assigns."8:x" = [{app_id = "org.fooyin.fooyin";}];
+    };
   };
 }

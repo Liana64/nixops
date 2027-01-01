@@ -39,6 +39,8 @@
       };
     };
 
+    wayland.windowManager.sway.config.keybindings = house.binds {a = "workspace 4:a; exec house-tasks planify";};
+
     systemd.user.sockets.tasks-caldav = {
       Unit.Description = "tasks house relay socket to ${caldav}";
       Socket = {

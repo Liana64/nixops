@@ -13,7 +13,6 @@
         (writeShellScriptBin "sway-screenshot-all" (builtins.readFile ../../modules/bin/sway-screenshot-all))
         (writeShellScriptBin "sway-screenshot-area" (builtins.readFile ../../modules/bin/sway-screenshot-area))
         (writeShellScriptBin "nix-rebuild-sway" (builtins.readFile ../../modules/bin/nix-rebuild-sway))
-        (writeShellScriptBin "caffeinate-toggle" (builtins.readFile ../../modules/bin/caffeinate-toggle))
         (writeShellScriptBin "airplane-toggle" (builtins.readFile ../../modules/bin/airplane-toggle))
         usbguard
       ];
@@ -61,16 +60,6 @@
         # Inhibit idle if any window is fullscreen
         for_window [app_id=".*"] inhibit_idle fullscreen
 
-        assign [app_id="kitty-startup"] workspace 1:q
-        assign [app_id="thunderbird"] workspace 3:e
-        assign [app_id="Element"] workspace 5:s
-        assign [app_id="org.squidowl.halloy"] workspace 5:s
-        assign [app_id="signal"] workspace 5:s
-        assign [app_id="vesktop"] workspace 5:s
-        assign [app_id="house-personal" title="^iamb"] workspace 5:s
-        assign [app_id="md.Obsidian"] workspace 6:d
-        assign [app_id="org.fooyin.fooyin"] workspace 8:x
-
         # Settings
         font pango:JetBrainsMono Nerd Font 10
         titlebar_padding 3 1
@@ -85,6 +74,7 @@
       config = {
         terminal = "kitty";
         menu = "fuzzel";
+        assigns."1:q" = [{app_id = "kitty-startup";}];
         startup = [
           {command = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";}
           {command = "kitty --class kitty-startup";}
@@ -238,23 +228,14 @@
 
           "${mod}+Shift+q" = "move container to workspace 1:q";
           "${mod}+Shift+w" = "move container to workspace 2:w";
-          "${mod}+Control+Shift+w" = "exec house-web firefox";
           "${mod}+Shift+e" = "move container to workspace 3:e";
-          "${mod}+Control+Shift+e" = "workspace 3:e; exec house-personal thunderbird";
           "${mod}+Shift+a" = "move container to workspace 4:a";
-          "${mod}+Ctrl+Shift+a" = "workspace 4:a; exec house-tasks planify";
           "${mod}+Shift+s" = "move container to workspace 5:s";
-          "${mod}+Control+Shift+s" = "workspace 5:s; exec house-social cinny";
-          "${mod}+Control+Shift+v" = "workspace 5:s; exec house-personal vesktop";
-          "${mod}+Control+Shift+i" = "workspace 5:s; exec kitty --class house-personal --title iamb house-personal iamb";
           "${mod}+Shift+d" = "move container to workspace 6:d";
-          "${mod}+Control+Shift+d" = "workspace 6:d; exec house-personal obsidian";
           "${mod}+Shift+z" = "move container to workspace 7:z";
           "${mod}+Shift+x" = "move container to workspace 8:x";
           "${mod}+Shift+c" = "move container to workspace 9:c";
-          "${mod}+Control+Shift+x" = "workspace 8:x; exec house-media fooyin";
           "${mod}+Control+Return" = "exec thunar";
-          "${mod}+Control+Shift+z" = "exec house-web-public zoom-web";
 
           "${sup}+Shift+q" = "kill";
         };
@@ -315,7 +296,7 @@
             r = "exec swaymsg 'mode default' && systemctl reboot";
             g = "exec swaymsg 'mode default' && systemctl --user stop sway-session.target && systemctl --user stop graphical-session.target && swaymsg exit";
             l = "exec swaymsg 'mode default' && systemctl --user start swaylock.service";
-            c = "exec swaymsg 'mode default' && ${app}/bin/caffeinate-toggle";
+            c = "exec swaymsg 'mode default' && ${lib.getExe (import ../_lib/shell-app.nix pkgs "caffeinate-toggle" {})}";
             a = "exec swaymsg 'mode default' && ${app}/bin/airplane-toggle";
             Return = "mode default";
             Escape = "mode default";

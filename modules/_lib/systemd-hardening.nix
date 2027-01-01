@@ -35,6 +35,8 @@ lib: rec {
       UMask = "0077";
     };
 
+  spawn = cmd: "systemd-run --user --quiet --collect ${args launch} -- ${cmd}";
+
   # This breaks a lot
   confined =
     base

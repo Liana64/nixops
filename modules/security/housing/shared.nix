@@ -46,6 +46,8 @@ in {
 
         intake = import ../../_lib/house-intake.nix {inherit pkgs lib hardening config;};
 
+        binds = lib.mapAttrs' (key: lib.nameValuePair "${config.wayland.windowManager.sway.config.modifier}+Control+Shift+${key}");
+
         # landlock resolves the udev symlink at launch: plug the device in before starting the house
         hidraw = device: map (n: "/dev/${device}-hidraw${toString n}") (lib.range 0 15);
         video = map (n: "/dev/video${toString n}") (lib.range 0 7);

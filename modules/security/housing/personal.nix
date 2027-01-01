@@ -102,6 +102,28 @@
       };
     };
 
+    wayland.windowManager.sway.config = {
+      keybindings = house.binds {
+        d = "workspace 6:d; exec house-personal obsidian";
+        e = "workspace 3:e; exec house-personal thunderbird";
+        i = "workspace 5:s; exec kitty --class house-personal --title iamb house-personal iamb";
+        v = "workspace 5:s; exec house-personal vesktop";
+      };
+      assigns = {
+        "3:e" = [{app_id = "thunderbird";}];
+        "5:s" = [
+          {app_id = "org.squidowl.halloy";}
+          {app_id = "signal";}
+          {app_id = "vesktop";}
+          {
+            app_id = "house-personal";
+            title = "^iamb";
+          }
+        ];
+        "6:d" = [{app_id = "md.Obsidian";}];
+      };
+    };
+
     systemd.user.tmpfiles.rules = ["d ${intakeDir} 0700 - - -"];
 
     xdg.desktopEntries.house-open = {

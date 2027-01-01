@@ -25,5 +25,7 @@
         landlock.deviceFiles = house.hidraw "yubikey" ++ house.video;
       };
     };
+
+    wayland.windowManager.sway.config.keybindings = house.binds {w = "exec house-web firefox";};
   };
 }
