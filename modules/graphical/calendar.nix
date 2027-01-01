@@ -1,4 +1,4 @@
-# @desc: GNOME Calendar (housed in personal) and its confined host backend
+# @desc: GNOME Calendar (housed in work) and its confined host backend
 {...}: {
   flake.modules.homeManager.calendar = {pkgs, ...}: {
     home.packages = [

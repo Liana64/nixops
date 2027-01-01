@@ -173,23 +173,14 @@
   houseOpen = {
     name,
     launch,
-    dirs,
-    drop,
+    appId,
+    dirs ? [],
+    writable ? true,
   }:
     pkgs.writeShellApplication {
       inherit name;
-      runtimeInputs = [pkgs.coreutils pkgs.gnused pkgs.libnotify];
+      runtimeInputs = [pkgs.coreutils pkgs.flatpak pkgs.libnotify];
       text = ''
-        ${cleanName}
-
-        dst=${lib.escapeShellArg drop}
-        mkdir -p -- "$dst"
-        if ! [ -d "$dst" ] || [ -L "$dst" ] || [ "$(cd -P -- "$dst" && pwd -P)" != "$dst" ]; then
-          notify-send -a ${lib.escapeShellArg name} "Not opened" "invalid staging dir"
-          exit 1
-        fi
-        chmod 0700 -- "$dst"
-
         args=()
         for f; do
           real=$(realpath -e -- "$f") && [ -f "$real" ] || {
@@ -197,28 +188,18 @@
             continue
           }
           case $real in
+          ${lib.optionalString (dirs != []) ''
           ${lib.concatMapStringsSep " | " (d: "${lib.escapeShellArg d}/*") dirs}) args+=("$real") ;;
-          *)
-            base=$(clean "$(basename -- "$real")")
-            case $base in "" | .*) base=document ;; esac
-            stem=''${base%.*}
-            ext=''${base:''${#stem}}
-            tmp=$(mktemp -p "$dst" .open.XXXXXX) || continue
-            if ! cp -P --remove-destination -- "$real" "$tmp" || [ -L "$tmp" ] || [ ! -f "$tmp" ]; then
-              rm -f -- "$tmp"
-              continue
+        ''}*)
+            if doc=$(flatpak document-export --transient --allow-read ${
+          if writable
+          then "--allow-write"
+          else "--forbid-write"
+        } --forbid-delete --forbid-grant-permission --app=${lib.escapeShellArg appId} -- "$real"); then
+              args+=("$doc")
+            else
+              notify-send -a ${lib.escapeShellArg name} "Not opened" "$real"
             fi
-            chmod 0600 -- "$tmp"
-            t=$dst/$base
-            i=1
-            until mv --update=none-fail -T -- "$tmp" "$t" 2>/dev/null; do
-              i=$((i + 1))
-              [ "$i" -le 999 ] || { rm -f -- "$tmp"; t=""; break; }
-              t="$dst/$stem ($i)$ext"
-            done
-            [ -n "$t" ] || continue
-            notify-send -a ${lib.escapeShellArg name} "Copied to personal intake" "$(basename -- "$t")"
-            args+=("$t")
             ;;
           esac
         done

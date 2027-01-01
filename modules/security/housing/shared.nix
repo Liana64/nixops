@@ -34,6 +34,13 @@ in {
         org.freedesktop.portal.OpenURI OpenURI 'ssa{sv}' "" "$1" 0
     '';
 
+    portalOpenFile = pkgs.writeShellScript "portal-open-file" ''
+      exec 3<"$1"
+      exec ${lib.getExe' pkgs.systemd "busctl"} --user --quiet call \
+        org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop \
+        org.freedesktop.portal.OpenURI OpenFile 'sha{sv}' "" 3 0
+    '';
+
     drop = "$NIX_HOUSING_REAL_HOME/houses/shared/drop";
   in {
     _module.args = {
@@ -86,16 +93,24 @@ in {
             name = "Open on host";
             noDisplay = true;
             exec = "${portalOpen} %u";
-            mimeType = ["text/html" "x-scheme-handler/http" "x-scheme-handler/https"];
+            mimeType = ["text/html" "x-scheme-handler/http" "x-scheme-handler/https" "x-scheme-handler/mailto" "x-scheme-handler/mid" "x-scheme-handler/discord"];
           };
           xdg.configFile."mimeapps.list".force = true;
           xdg.mimeApps = {
             enable = true;
             defaultApplications =
-              lib.genAttrs ["text/html" "x-scheme-handler/http" "x-scheme-handler/https"] (_: "portal-open.desktop")
-              // lib.genAttrs ["x-scheme-handler/mailto" "x-scheme-handler/mid" "message/rfc822"] (_: "thunderbird.desktop")
-              // {"x-scheme-handler/discord" = "vesktop.desktop";};
+              lib.genAttrs ["text/html" "x-scheme-handler/http" "x-scheme-handler/https" "x-scheme-handler/mailto" "x-scheme-handler/mid" "x-scheme-handler/discord"] (_: "portal-open.desktop");
           };
+        };
+
+        portalPdf = {
+          xdg.desktopEntries.portal-open-file = {
+            name = "Open file on host";
+            noDisplay = true;
+            exec = "${portalOpenFile} %f";
+            mimeType = ["application/pdf"];
+          };
+          xdg.mimeApps.defaultApplications."application/pdf" = "portal-open-file.desktop";
         };
 
         sharedDrop = let

@@ -15,6 +15,13 @@
         "x-scheme-handler/zoommtg" = "zoom-web.house-web-public.desktop";
         "x-scheme-handler/zoomus" = "zoom-web.house-web-public.desktop";
 
+        # Mail → Thunderbird in work
+        "x-scheme-handler/mailto" = "thunderbird.house-work.desktop";
+        "x-scheme-handler/mid" = "thunderbird.house-work.desktop";
+
+        # Discord → Vesktop in social
+        "x-scheme-handler/discord" = "vesktop.house-social.desktop";
+
         # Terminal
         "x-scheme-handler/terminal" = "kitty.desktop";
 

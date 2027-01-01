@@ -32,9 +32,9 @@
         landlock = {
           connectTcpPorts = [443];
           bindTcpPorts = [0];
-          roDirs = ["/etc/claude-code"];
+          roDirs = ["/etc/claude-code" "/nix/nixops"];
           roFiles = ["/var/secrets/eek/gateway-key"];
-          rwDirs = [house.drop house.velesDir "/nix/nixops" "${house.projects}/Software/docs"];
+          rwDirs = [house.drop house.velesDir "${house.projects}/Software/docs"];
           # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary
           socketFiles = ["/nix/var/nix/daemon-socket/socket"];
         };

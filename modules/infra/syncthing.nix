@@ -84,7 +84,7 @@ in {
       "etaus-cy9u5" = {
         label = "${user.fullName} Notebook";
         owner = user.name;
-        path = "Notebook";
+        path = "houses/work/Notebook";
         devices = mine;
       };
       "itxfi-cig7x" = {
