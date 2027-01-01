@@ -126,5 +126,6 @@
       MemorySwapMax = 0;
     };
     systemd.services.nix-daemon.serviceConfig.Slice = "nix.slice";
+    systemd.services.nix-gc.serviceConfig.Slice = "nix.slice";
   };
 }
