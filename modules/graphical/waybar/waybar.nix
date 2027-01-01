@@ -308,7 +308,7 @@
             exec = "date +'{\"text\": \"%a %b %-d %-I:%M %p\", \"tooltip\": \"%Y-%m-%d | %H:%M\"}'";
             interval = 5;
             return-type = "json";
-            on-click = hardening.spawn "house-personal thunderbird -calendar";
+            on-click = hardening.spawn "house-work thunderbird -calendar";
           };
 
           battery = {

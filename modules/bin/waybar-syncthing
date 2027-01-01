@@ -1,33 +1,89 @@
 #!/bin/sh
-# Waybar syncthing indicator: down or API unreachable = disconnected, folder or system errors = error.
+# @desc: waybar syncthing status: event-driven, tan while syncing, error colors, tooltip
 
-out() { jq -cn --arg c "$1" --arg tt "$2" '{text: "󰓦", class: $c, tooltip: $tt}'; exit 0; }
+addr=${SYNCTHING_ADDR:-127.0.0.1:8384}
+cfg_xml=${XDG_STATE_HOME:-$HOME/.local/state}/syncthing/config.xml
+events='StateChanged,FolderSummary,FolderCompletion,DeviceConnected,DeviceDisconnected,ItemStarted,ItemFinished,LocalIndexUpdated'
 
-pgrep -x syncthing >/dev/null || out disconnected "syncthing not running"
+emit() { jq -cn --arg c "$1" --arg tt "$2" '{text: "󰓦", class: $c, tooltip: ($tt | @html)}'; }
+down() { emit disconnected "$1"; since=0 start="" burst=0; sleep 5; }
+api() { curl -sf -m 3 -H "X-API-Key: $apikey" "http://$addr/rest/$1"; }
 
-apikey=$(sed -n 's|.*<apikey>\(.*\)</apikey>.*|\1|p' \
-  "${XDG_STATE_HOME:-$HOME/.local/state}/syncthing/config.xml")
-[ -n "$apikey" ] || out disconnected "no api key"
+collect() {
+  printf '%s' "$cfg" | jq -r --arg me "$myid" "$1" |
+    while IFS= read -r id; do
+      s=$(curl -sf -m 3 -G -H "X-API-Key: $apikey" --data-urlencode "$3=$id" "http://$addr/rest/$2") || continue
+      printf '%s' "$s" | jq -c --arg id "$id" '{($id): .}'
+    done | jq -sc 'add // {}'
+}
 
-api() { curl -sf -m 3 -H "X-API-Key: $apikey" "http://127.0.0.1:8384/rest/$1"; }
+render() {
+  fstats=$(collect '.folders[] | select(.paused | not) | .id' db/status folder)
+  pcomp=$(collect '.devices[] | select(.deviceID != $me and (.paused | not)) | .deviceID' db/completion device)
+  jq -cn --arg home "$HOME" --arg me "$myid" --arg today "$(date +%Y-%m-%d)" \
+    --argjson cfg "$cfg" --argjson conns "$conns" --argjson fstats "$fstats" \
+    --argjson pcomp "$pcomp" --argjson stats "$stats" --argjson syserr "$syserr" '
+    def pad($w): . + (" " * ([$w - length, 0] | max));
+    def sp: sub("^" + $home + "/"; "~/") | sub("/$"; "");
 
-folders=$(api config/folders) || out disconnected "API unreachable"
+    ($cfg.folders | map({(.id): (.path | sp)}) | add // {}) as $fmap
+    | [$cfg.devices[] | select(.deviceID != $me)
+       | ($conns.connections[.deviceID] // {}) as $c | ($pcomp[.deviceID] // {}) as $p
+       | (($p.needItems // 0) + ($p.needDeletes // 0)) as $nq | ($p.needBytes // 0) as $nb
+       | { name: (if (.name // "") != "" then .name else .deviceID[:7] end),
+           active: ((.paused | not) and $c.connected == true and ($nq > 0 or $nb > 0)),
+           stat: (if .paused then "○ paused"
+                  elif $c.connected == true then (if $nq > 0 or $nb > 0 then "● syncing · \($p.completion // 100 | floor)%" else "● synced" end)
+                  elif $nq > 0 then "○ offline · \($nq) queued"
+                  elif $nb > 0 then "○ offline · queued"
+                  else "○ offline" end) }] | sort_by(.name) as $peers
+    | [$cfg.folders[] | (.path | sp) as $p | ($fstats[.id] // {}) as $s | ($s.state // "unknown") as $st
+       | (($s.errors // 0) + ($s.pullErrors // 0)) as $ec | (($s.error // "") != "") as $he
+       | ((.paused | not) and ($st == "error" or $st == "stopped" or $ec > 0 or $he)) as $bad
+       | { path: $p, bad: $bad,
+           busy: ((.paused | not) and ($st | IN("syncing", "sync-preparing", "sync-waiting", "scanning", "cleaning"))),
+           err: (if ($bad | not) then null elif $he then "\($p)  \($s.error)" elif $ec > 0 then "\($p)  \($ec) pull error\(if $ec == 1 then "" else "s" end)" else "\($p)  \($st)" end),
+           stat: (if .paused then "paused" elif $bad then "error"
+                  elif $st == "syncing" then "syncing · \(if ($s.globalBytes // 0) > 0 then ($s.inSyncBytes // 0) * 100 / $s.globalBytes | floor else 100 end)%"
+                  elif $st == "idle" and ($s.needTotalItems // 0) > 0 then "idle · \($s.needTotalItems) need"
+                  else $st end) }] | sort_by(.path) as $folders
+    | ([$folders[] | select(.err != null) | .err] + [($syserr.errors // [])[] | "system  \(.message // "error")"]) as $errs
+    | ([$stats | to_entries[] | select((.value.lastFile.filename // "") != "")
+        | {at: (.value.lastFile.at // ""), p: ((($fmap[.key] // .key) | sub("^~/"; "")) + "/" + .value.lastFile.filename)}]
+       | sort_by(.at) | reverse | .[:5]) as $rec
+    | ([$peers[].name | length] | max // 0) as $pw | ([$folders[].path | length] | max // 0) as $fw
+    | [ (if ($errs | length) > 0 then "errors\n" + ($errs | map("  " + .) | join("\n")) else empty end),
+        (if ($peers | length) > 0 then "peers\n" + ($peers | map("  \(.name | pad($pw))  \(.stat)") | join("\n")) else empty end),
+        (if ($folders | length) > 0 then "folders\n" + ($folders | map("  \(.path | pad($fw))  \(.stat)") | join("\n")) else empty end),
+        (if ($rec | length) > 0 then "recent\n" + ($rec | map("  \(if .at[:10] == $today then .at[11:16] else .at[5:10] end)  \(.p | if length > 48 then "…" + .[-47:] else . end)") | join("\n")) else empty end)
+      ] as $sec
+    | { text: "󰓦",
+        class: (if ($errs | length) > 0 then "error" elif any($folders[]; .busy) or any($peers[]; .active) then "syncing" else "connected" end),
+        tooltip: ((if ($sec | length) > 0 then $sec | join("\n\n") else "syncthing OK" end) | @html) }'
+}
 
-failing=""
-for id in $(printf '%s' "$folders" | jq -r '.[].id'); do
-  status=$(api "db/status?folder=$id") || continue
-  bad=$(printf '%s' "$status" | jq '(.state == "error" or .state == "stopped")
-    or ((.errors // 0) + (.pullErrors // 0) > 0) or ((.error // "") != "")')
-  if [ "$bad" = true ]; then
-    label=$(printf '%s' "$folders" | jq -r --arg id "$id" '.[] | select(.id == $id).label')
-    failing="$failing, $label"
+since=0 start="" burst=0
+while :; do
+  pgrep -x syncthing >/dev/null || { down "syncthing not running"; continue; }
+  apikey=$(sed -n 's|.*<apikey>\(.*\)</apikey>.*|\1|p' "$cfg_xml" 2>/dev/null)
+  [ -n "$apikey" ] || { down "no api key"; continue; }
+  status=$(api system/status) && cfg=$(api config) && conns=$(api system/connections) || { down "API unreachable"; continue; }
+  syserr=$(api system/error) || syserr='{}'
+  stats=$(api stats/folder) || stats='{}'
+
+  myid=$(printf '%s' "$status" | jq -r '.myID // ""')
+  st=$(printf '%s' "$status" | jq -r '.startTime // ""')
+  [ "$st" = "$start" ] || { start=$st; since=0; }
+  [ "$since" = 0 ] && since=$(api "events?limit=1&timeout=0" | jq -r '.[-1].id // 0' 2>/dev/null)
+  [ -n "$since" ] || since=0
+
+  render
+
+  [ "$burst" -eq 1 ] && sleep 0.4
+  if ev=$(curl -sf -m 35 -H "X-API-Key: $apikey" "http://$addr/rest/events?events=$events&since=$since&timeout=30") &&
+    id=$(printf '%s' "$ev" | jq -re 'if length > 0 then .[-1].id else empty end' 2>/dev/null); then
+    since=$id burst=1
+  else
+    burst=0
   fi
 done
-failing=${failing#, }
-
-[ -n "$failing" ] && out error "folder errors: $failing"
-
-syserr=$(api system/error | jq '.errors | length')
-[ "${syserr:-0}" -gt 0 ] && out error "$syserr system errors"
-
-out connected "syncthing OK"
