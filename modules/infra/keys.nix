@@ -6,7 +6,11 @@
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIMw7e8H4N/lw+9npl/dbhTc50I8n4+737mDB0UNG0xCwAAAACXNzaDpsaWFuYQ== 2026@yk2"
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIGQuyOOQP4VCHH/ynAAh9C3f9Ck8mFIu5Lk431ptmjWaAAAACXNzaDpsaWFuYQ== 2026@yk3"
     ];
-    hosts.m1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVbfbtER3foygqQS+WfewJ3LaGNtc1PRossXVAIilG3";
+    hosts = {
+      m1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEVbfbtER3foygqQS+WfewJ3LaGNtc1PRossXVAIilG3";
+      n1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOUb+SXNzVDOHBuhKB853QejWAWydJ2nCQVNDK26/SeK";
+      n2 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJOshnDbbb29Xhs0TDlg9MPnZgGwwDM9hXfwivzohle7";
+    };
     # nixBuilder.framework = "TODO";
     nixBuilder.m1 = "m1-1:Ch8uFRHh+boo9N/i897dq7JogITyh87joo1OAAzoN8c=";
     wireguard = {

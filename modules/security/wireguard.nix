@@ -1,5 +1,5 @@
 # @desc: WireGuard VPN
-{...}: {
+{user, ...}: {
   flake.modules.nixos.wireguard = {
     config,
     inputs,
@@ -8,7 +8,16 @@
     hardening,
     ...
   }: let
-    inherit (inputs.self.network) wg0 offsite;
+    inherit (inputs.self.network) mgmt home clients wg0 offsite;
+    anchors = map (h: {
+      ip = mgmt.hosts.${h};
+      key = inputs.self.keys.hosts.${h};
+    }) ["n1" "n2"];
+    anchorIps = map (a: a.ip) anchors;
+    anchorKnownHosts = pkgs.writeText "wg-anchors-known-hosts" (
+      lib.concatMapStrings (a: "${a.ip} ${a.key}\n") anchors
+    );
+    homeSubnets = clients.ops ++ [mgmt.subnet home.subnet];
     peer = inputs.self.keys.wireguard.home.opnsense;
     secret = name: config.sops.placeholder."network/wireguard/${name}";
     mark = toString 51820;
@@ -16,7 +25,6 @@
     offsiteSecret = name: "network/wireguard/offsite/${name}";
     offsitePlaceholder = name: config.sops.placeholder.${offsiteSecret name};
     wireguardConfigFile = config.sops.templates."wg0.conf".path;
-    trustedNetworksFile = "/var/secrets/wireguard/trusted-networks";
 
     # openresolv first: systemd's resolvconf symlink resolves to resolvectl
     # otherwise, hijacking wg-quick's DNS setup and rolling the tunnel back.
@@ -26,12 +34,17 @@
           pkgs.networkmanager
           pkgs.iproute2
           pkgs.wireguard-tools
-          pkgs.findutils
+          pkgs.openssh
+          pkgs.socat
           pkgs.gnugrep
           pkgs.coreutils
         ]}:$PATH
         export WG_CONFIG="${wireguardConfigFile}"
-        export TRUSTED_NETWORKS_FILE="${trustedNetworksFile}"
+        export WG_MARK="${mark}"
+        export WG_ANCHORS="${lib.concatStringsSep " " anchorIps}"
+        export WG_HOME_SUBNETS="${lib.concatStringsSep " " homeSubnets}"
+        export WG_PROBE_USER="${user.name}"
+        export WG_KNOWN_HOSTS="${anchorKnownHosts}"
       ''
       + builtins.readFile ../../modules/bin/wireguard-autoconnect);
   in
@@ -76,17 +89,23 @@
       # service whenever you add a new peer. I hope that this comment helps someone, somewhere,
       # so that you don't have to go through what I did to figure this out. It hurt.
 
-      # Connect to our VPN whenever we are on a network that isn't trusted. This isn't
-      # entirely foolproof because someone could still spoof an SSID and BSSID, but it's
-      # good enough for *me*. The trusted SSID list is a sops secret — SSIDs stay
-      # out of the repo, and a missing file fails safe (nothing trusted).
-      #
-      # Runs as a long-lived service driven by `nmcli monitor` rather than a
-      # NetworkManager dispatcher script, so the same body works under SELinux on
-      # Fedora, where the dispatcher domain is confined and blocks ip/wg-quick.
+      networking.nftables.tables.wg-probe = {
+        family = "ip";
+        content = ''
+          chain output {
+            type filter hook output priority mangle; policy accept;
+            meta skuid 0 oifname != "wg0" ip daddr { ${lib.concatStringsSep ", " anchorIps} } tcp dport 22 ct mark set ${mark}
+          }
+          chain prerouting {
+            type filter hook prerouting priority mangle; policy accept;
+            iifname != "wg0" ip saddr { ${lib.concatStringsSep ", " anchorIps} } tcp sport 22 ct mark ${mark} meta mark set ct mark
+          }
+        '';
+      };
+
       systemd.services.wg-autoconnect = {
         description = "Auto-toggle WireGuard by network trust";
-        after = ["NetworkManager.service"];
+        after = ["NetworkManager.service" "nftables.service"];
         wants = ["NetworkManager.service"];
         wantedBy = ["multi-user.target"];
         serviceConfig =
@@ -136,11 +155,11 @@
           };
       };
 
-      # Let a wheel user (waybar) start vpn-toggle without authenticating.
       security.polkit.extraConfig = ''
         polkit.addRule(function(action, subject) {
           if (action.id == "org.freedesktop.systemd1.manage-units" &&
               action.lookup("unit") == "vpn-toggle.service" &&
+              action.lookup("verb") == "start" &&
               subject.isInGroup("wheel")) {
             return polkit.Result.YES;
           }

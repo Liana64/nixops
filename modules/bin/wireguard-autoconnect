@@ -1,51 +1,155 @@
-# Body of the wg-autoconnect service. wireguard.nix prepends the shebang,
-# PATH (openresolv first), $WG_CONFIG and $TRUSTED_NETWORKS_FILE.
 # shellcheck shell=bash
+# Body of wg-autoconnect; wireguard.nix prepends PATH, WG_CONFIG, WG_MARK, WG_ANCHORS, WG_HOME_SUBNETS, WG_PROBE_USER, WG_KNOWN_HOSTS.
 
 WG_INTERFACE="wg0"
 
-is_up()       { ip link show "$WG_INTERFACE" &>/dev/null; }
-is_ethernet() { nmcli -t -f type,state dev | grep -q '^ethernet:connected'; }
-is_online()   { [[ "$(nmcli -t -f CONNECTIVITY general)" == full ]]; }
-wifi_ssid()   { nmcli -t -f active,ssid dev wifi | grep '^yes:' | cut -d: -f2-; }
+is_up() { ip link show "$WG_INTERFACE" &>/dev/null; }
 
-# One SSID per line; comments and blanks skipped. Reread on every evaluate —
-# caching at startup races secret deployment and poisons the whole instance.
-# An unreadable file still trusts nothing, but says so in the journal.
-is_trusted() {
-  local ssid trusted current_ssid=$1
-  [[ -z "$current_ssid" ]] && return 1
-  trusted=$(cat "$TRUSTED_NETWORKS_FILE" 2>/dev/null) \
-    || echo "warning: $TRUSTED_NETWORKS_FILE unreadable, trusting nothing" >&2
-  while IFS= read -r ssid; do
-    [[ "$ssid" =~ ^#.*$ || -z "$ssid" ]] && continue
-    ssid=$(echo "$ssid" | xargs)
-    [[ "$current_ssid" == "$ssid" ]] && return 0
-  done <<< "$trusted"
+ip_to_int() {
+  local a b c d
+  IFS=. read -r a b c d <<< "$1"
+  echo $(( (10#$a << 24) | (10#$b << 16) | (10#$c << 8) | 10#$d ))
+}
+
+in_home_subnet() {
+  local ip=$1 cidr net prefix mask ip_int net_int
+  local -a subnets
+  read -ra subnets <<< "$WG_HOME_SUBNETS"
+  ip_int=$(ip_to_int "$ip")
+  for cidr in "${subnets[@]}"; do
+    net=${cidr%/*}
+    prefix=${cidr#*/}
+    (( prefix == 0 )) && return 0
+    mask=$(( (0xffffffff << (32 - prefix)) & 0xffffffff ))
+    net_int=$(ip_to_int "$net")
+    (( (ip_int & mask) == (net_int & mask) )) && return 0
+  done
   return 1
 }
 
-# untrusted requires an associated SSID, not just CONNECTIVITY=full — during a
-# wifi drop NM still reports full for a beat, which raced the tunnel up offline.
-evaluate() {
-  local state=offline current_ssid
-  current_ssid=$(wifi_ssid)
-  if is_ethernet || is_trusted "$current_ssid"; then
-    state=safe
-  elif [[ -n "$current_ssid" ]] && is_online; then
-    state=untrusted
-  fi
+default_routes() {
+  local line out=""
+  while IFS= read -r line; do
+    [[ " $line " == *" dev $WG_INTERFACE "* || " $line " == *" dev wg-offsite "* || " $line " == *" dev lo "* ]] && continue
+    [[ -n "$line" ]] && out+="$line"$'\n'
+  done < <(
+    ip -4 route show default table main 2>/dev/null
+    ip -6 route show default table main 2>/dev/null
+  )
+  printf '%s' "$out"
+}
+
+underlay_fp() {
+  local routes=$1 anchor=${WG_ANCHORS%% *} anchor_route conns bssid
+  anchor_route=$(ip -o -4 route get "$anchor" mark "$WG_MARK" 2>/dev/null || true)
+  conns=$(nmcli -t -f uuid,device con show --active 2>/dev/null | grep -vE ":(${WG_INTERFACE}|wg-offsite|lo)$" || true)
+  bssid=$(nmcli -t -f active,bssid dev wifi list --rescan no 2>/dev/null | grep '^yes:' || true)
+  printf '%s\n--\n%s\n--\n%s\n--\n%s' "$routes" "${anchor_route%%cache*}" "$conns" "$bssid"
+}
+
+probe_anchor() {
+  local anchor=$1 route dev src out
+  route=$(ip -o -4 route get "$anchor" mark "$WG_MARK" 2>/dev/null) || return 1
+  [[ "$route" =~ [[:space:]]dev[[:space:]]+([^[:space:]]+) ]] || return 1
+  dev=${BASH_REMATCH[1]}
+  [[ "$dev" == "$WG_INTERFACE" || "$dev" == "wg-offsite" || "$dev" == "lo" ]] && return 1
+  [[ "$dev" =~ ^[A-Za-z0-9_.:@-]+$ ]] || return 1
+  [[ "$route" =~ [[:space:]]src[[:space:]]+([^[:space:]]+) ]] || return 1
+  src=${BASH_REMATCH[1]}
+  [[ "$src" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || return 1
+  in_home_subnet "$src" || return 2
+  out=$(timeout 5 ssh -F /dev/null -n \
+    -o BatchMode=yes \
+    -o ConnectTimeout=2 \
+    -o StrictHostKeyChecking=yes \
+    -o CheckHostIP=no \
+    -o UserKnownHostsFile="$WG_KNOWN_HOSTS" \
+    -o GlobalKnownHostsFile=/dev/null \
+    -o HostKeyAlgorithms=ssh-ed25519 \
+    -o PreferredAuthentications=none \
+    -o IdentitiesOnly=yes \
+    -o IdentityFile=/dev/null \
+    -o ControlMaster=no \
+    -o ForwardAgent=no \
+    -o ForwardX11=no \
+    -o ClearAllForwardings=yes \
+    -o LogLevel=ERROR \
+    -o "ProxyCommand=socat -T 2 STDIO TCP4:${anchor}:22,so-bindtodevice=${dev},bind=${src},connect-timeout=2" \
+    "${WG_PROBE_USER}@${anchor}" 2>&1 || true)
+  [[ "${out%$'\r'}" == "${WG_PROBE_USER}@${anchor}: Permission denied (publickey)." ]]
+}
+
+is_home_lan() {
+  local anchor rc
+  local -a anchors
+  read -ra anchors <<< "$WG_ANCHORS"
+  for anchor in "${anchors[@]}"; do
+    rc=0
+    probe_anchor "$anchor" || rc=$?
+    (( rc == 0 )) && return 0
+    (( rc == 2 )) && return 1
+  done
+  return 1
+}
+
+set_state() {
+  local state=$1
   [[ "$state" == "$(cat /run/wg-network-state 2>/dev/null)" ]] \
     || echo "network state: $state"
-  echo "$state" > /run/wg-network-state
-  if [[ "$state" == untrusted ]]; then
-    # unbounded, wg-quick retries endpoint DNS forever and wedges the
-    # monitor loop; on TERM it rolls the interface back itself
-    is_up || timeout 30 wg-quick up "$WG_CONFIG"
+  echo "$state" >/run/wg-network-state
+}
+
+last_fp=""
+last_state=""
+up_ok=0
+
+evaluate() {
+  local routes fp state
+  routes=$(default_routes)
+  if [[ -z "$routes" ]]; then
+    last_fp=""
+    last_state=offline
+    up_ok=0
+    set_state offline
+    is_up && wg-quick down "$WG_CONFIG"
+    return
+  fi
+
+  fp=$(underlay_fp "$routes")
+  if [[ "$fp" == "$last_fp" ]]; then
+    if [[ "$last_state" == untrusted && "$up_ok" -eq 0 ]]; then
+      if is_up || timeout 30 wg-quick up "$WG_CONFIG"; then
+        up_ok=1
+      fi
+    fi
+    return
+  fi
+
+  if is_home_lan; then
+    state=safe
   else
+    state=untrusted
+  fi
+  set_state "$state"
+  last_fp=$fp
+  last_state=$state
+
+  if [[ "$state" == untrusted ]]; then
+    if is_up || timeout 30 wg-quick up "$WG_CONFIG"; then
+      up_ok=1
+    else
+      up_ok=0
+    fi
+  else
+    up_ok=0
     is_up && wg-quick down "$WG_CONFIG"
   fi
 }
 
 evaluate
-nmcli monitor | while read -r _; do evaluate; done
+nmcli monitor | while IFS= read -r line; do
+  case "$line" in
+    "${WG_INTERFACE}:"* | wg-offsite:*) continue ;;
+  esac
+  evaluate
+done

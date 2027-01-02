@@ -51,10 +51,6 @@
             "network/wireguard/private-key" = {};
             "network/wireguard/preshared-key" = {};
             "network/wireguard/endpoint" = {};
-            "network/wireguard/trusted-networks" = {
-              path = "/var/secrets/wireguard/trusted-networks";
-              mode = "0400";
-            };
             "network/nm-secret-key" = {
               path = "/var/lib/NetworkManager/secret_key";
               mode = "0600";
