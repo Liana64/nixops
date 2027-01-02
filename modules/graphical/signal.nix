@@ -10,7 +10,7 @@
         name = "signal-desktop";
         paths = [nixpkgs-unstable.signal-desktop];
         nativeBuildInputs = [pkgs.makeWrapper];
-        postBuild = "wrapProgram $out/bin/signal-desktop --add-flags --password-store=gnome-libsecret";
+        postBuild = "wrapProgram $out/bin/signal-desktop --add-flags --password-store=basic";
       })
     ];
   };

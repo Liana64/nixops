@@ -1,4 +1,4 @@
-# @desc: social house: Cinny, Fluxer, Halloy, iamb, Signal and Vesktop
+# @desc: social house: Cinny, Fluxer, Halloy, iamb and Vesktop
 {...}: {
   flake.modules.homeManager.housing = {
     aspects,
@@ -23,7 +23,6 @@
             aspects.fluxer
             aspects.halloy
             aspects.iamb
-            aspects.signal
             aspects.vesktop
           ];
         xdg.mimeApps.defaultApplications."x-scheme-handler/discord" = lib.mkForce "vesktop.desktop";
@@ -39,7 +38,7 @@
         pulseAudio.enable = true;
         namespacing.proc = true;
         documentPortal.enable = true;
-        sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.freedesktop.secrets" "org.kde.StatusNotifierWatcher"];
+        sessionDbus.talk = ["org.freedesktop.portal.*" "org.freedesktop.Notifications" "org.kde.StatusNotifierWatcher"];
         sessionDbus.own = ["org.freedesktop.StatusNotifierItem-2-1"];
         landlock = {
           # discord voice gateways (cloudflare https), halloy irc (6697), cinny webview (44548)
@@ -61,7 +60,6 @@
       };
       assigns."5:s" = [
         {app_id = "org.squidowl.halloy";}
-        {app_id = "signal";}
         {app_id = "vesktop";}
         {
           app_id = "house-social";
