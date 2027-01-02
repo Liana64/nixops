@@ -6,8 +6,12 @@
 }: {
   imports = [inputs.impermanence.nixosModules.impermanence];
 
+  # impermanence = true;
+
   sops.age.keyFile = "/persist/var/lib/sops-nix/key.txt";
   sops.secrets."network/nm-secret-key".path = lib.mkForce "/persist/var/lib/NetworkManager/secret_key";
+
+  services.logrotate.extraArgs = ["--state" "/var/lib/logrotate/status"];
 
   boot.initrd.systemd.services.rollback-root = {
     description = "Rollback root btrfs subvolume to @root-blank";
@@ -25,11 +29,11 @@
         gen=$(btrfs subvolume find-new /mnt/@root 9999999)
         mv /mnt/@root "/mnt/@old-roots/''${gen##* }"
       fi
-      ls /mnt/@old-roots | sort -rn | tail -n +31 | while read -r old; do
-        btrfs subvolume delete --recursive "/mnt/@old-roots/$old"
-      done
-
       btrfs subvolume snapshot /mnt/@root-blank /mnt/@root
+
+      ls /mnt/@old-roots | sort -rn | tail -n +31 | while read -r old; do
+        btrfs subvolume delete --recursive "/mnt/@old-roots/$old" || true
+      done
 
       umount /mnt
     '';
@@ -39,8 +43,6 @@
     hideMounts = true;
 
     directories = [
-      "/nix/nixops"
-      "/nix/secretstore"
       "/var/lib/nixos"
       "/var/lib/systemd"
       {
@@ -51,9 +53,9 @@
       "/var/lib/fprint"
       "/var/lib/audit-wall"
       "/var/lib/usbguard"
-      "/var/lib/cni"
       "/var/lib/btrfs"
       "/var/lib/chrony"
+      "/var/lib/logrotate"
       "/var/lib/NetworkManager"
       "/var/lib/bluetooth"
       "/var/lib/boltd"
@@ -61,14 +63,10 @@
       "/var/lib/flatpak"
       "/var/lib/upower"
       "/var/lib/power-profiles-daemon"
-      "/var/lib/AccountsService"
-      "/var/lib/colord"
+      "/var/cache/tuigreet"
       "/etc/NetworkManager/system-connections"
     ];
 
-    files = [
-      "/etc/machine-id"
-      "/var/lib/logrotate.status"
-    ];
+    files = ["/etc/machine-id"];
   };
 }

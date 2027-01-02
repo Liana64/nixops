@@ -4,7 +4,7 @@
     options.impermanence = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Ephemeral root: @root is rolled back to @root-blank each boot";
+      description = "Ephemeral root: / is reset each boot";
     };
   };
 }
