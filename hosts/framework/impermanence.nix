@@ -39,6 +39,8 @@
     hideMounts = true;
 
     directories = [
+      "/nix/nixops"
+      "/nix/secretstore"
       "/var/lib/nixos"
       "/var/lib/systemd"
       {
