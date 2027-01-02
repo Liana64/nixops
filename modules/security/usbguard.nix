@@ -31,7 +31,7 @@
     services.usbguard = {
       enable = true;
       presentControllerPolicy = "apply-policy";
-      presentDevicePolicy = "keep";
+      presentDevicePolicy = lib.mkDefault "apply-policy";
       IPCAllowedGroups = ["wheel"];
       dbus.enable = true;
 
