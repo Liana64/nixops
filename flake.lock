@@ -11,11 +11,11 @@
         "sazhe": "sazhe"
       },
       "locked": {
-        "lastModified": 1798843662,
-        "narHash": "sha256-60BCNJGeet+XloWstgl+zsscGWxxqx3aMRwtDsnRhQM=",
+        "lastModified": 1798901454,
+        "narHash": "sha256-Sz8QmVaG2zDzbDmWuyZN751O9T3WqfOAFqKgETc7V1M=",
         "ref": "refs/heads/main",
-        "rev": "4a140c85fecb73d52c5ae5047ab82fbf30ae09d4",
-        "revCount": 33,
+        "rev": "0fe65f6ae9ff7cc4a9615346bf9b48729823e4e3",
+        "revCount": 34,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/agentic.git"
       },
@@ -444,11 +444,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798822994,
-        "narHash": "sha256-rx68gagGYnWRElaIXox8AEmnnYtlvZsYfvqLRwxFYFs=",
+        "lastModified": 1798901430,
+        "narHash": "sha256-Q7lWgopZOxryPeWgX1gwYjvPItvLNjvCFrH8fFjCJxs=",
         "ref": "refs/heads/main",
-        "rev": "a475591bf68e8f6f0e2ccda17678adf41470444b",
-        "revCount": 4,
+        "rev": "dd8aefb6d5c067ad87788100de63e45feae3ac73",
+        "revCount": 5,
         "type": "git",
         "url": "ssh://git@git.milberry.org/liana/sazhe.git"
       },
