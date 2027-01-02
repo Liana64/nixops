@@ -37,7 +37,6 @@
                     mountpoint = "/home";
                     mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev"];
                   };
-                  "/@home/.snapshots" = {};
                   "/@cache" = {
                     mountpoint = "/home/${user.name}/.cache";
                     mountOptions = ["compress=zstd" "relatime" "nosuid" "nodev"];
@@ -50,7 +49,6 @@
                     mountpoint = "/persist";
                     mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev"];
                   };
-                  "/@persist/.snapshots" = {};
                   "/@log" = {
                     mountpoint = "/var/log";
                     mountOptions = ["compress=zstd" "noatime" "nosuid" "nodev" "noexec"];
