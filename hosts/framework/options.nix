@@ -1,4 +1,9 @@
-{inputs, ...}: let
+{
+  inputs,
+  flakePath,
+  user,
+  ...
+}: let
   inherit (inputs.self.network) mgmt;
   localsendPort = 53317;
 in {
@@ -41,6 +46,11 @@ in {
     "net.ipv4.conf.all.arp_ignore" = 1;
     "net.ipv4.conf.all.arp_announce" = 2;
   };
+
+  systemd.tmpfiles.rules = [
+    "d ${flakePath} 0700 ${user.name} users -"
+    "d /nix/secretstore 0700 ${user.name} users -"
+  ];
 
   zramSwap.enable = true;
 
