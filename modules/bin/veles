@@ -16,8 +16,8 @@ veles — transmit change sets between nix houses using patches
   veles receive <name>   check out the latest init into ~/work/<name>
   veles update           merge the latest init into the current work dir, or reset it after a rebase
   veles deliver          emit a patch of work dir changes since the last delivery
-  veles apply [patch]    apply a patch (default: oldest for this repo)
-    -f, --finished       delete the patch once applied cleanly
+  veles apply [patch]    apply a patch (default: all pending for this repo, oldest first)
+    -f, --finished       delete each patch once applied cleanly
   veles stage            copy each project's unhandled patches into host state
   veles accept           apply staged patches, oldest first, into their init repos
   veles deny             mark every staged patch handled without applying
@@ -213,8 +213,19 @@ cmd_deliver() {
   printf 'delivered %s\n' "$patch"
 }
 
+pending() {
+  local dir="$VELES_ROOT/patches/$1" handled p
+  handled=$(cat "$STATE/handled/$1" 2>/dev/null) || handled=
+  real_sub patches "$1" || return 0
+  for p in "$dir"/*.patch; do
+    p=${p##*/}
+    [[ $p =~ $PATCH_RE && $p > $handled && -f $dir/$p && ! -L $dir/$p ]] || continue
+    printf '%s\n' "$p"
+  done
+}
+
 cmd_apply() {
-  local patch='' finished='' arg name snapshot rev patches p
+  local patch='' finished='' arg name patches
   for arg; do
     case $arg in
       -f | --finished) finished=1 ;;
@@ -225,13 +236,22 @@ cmd_apply() {
   case $patch in '' | /*) ;; *) [ ! -e "$patch" ] || patch=$PWD/$patch ;; esac
   enter_top
   name=$(basename "$PWD")
-  if [ -z "$patch" ]; then
-    patches=("$VELES_ROOT/patches/$name"/*.patch)
-    [ ${#patches[@]} -gt 0 ] || die "no patches for $name"
-    patch=${patches[0]}
-  elif [ ! -f "$patch" ]; then
-    patch="$VELES_ROOT/patches/$name/$patch"
+  [ -z "$(git ls-files --unmerged)" ] || die "$PWD has unresolved conflicts"
+  if [ -n "$patch" ]; then
+    [ -f "$patch" ] || patch="$VELES_ROOT/patches/$name/$patch"
+    apply_patch "$name" "$patch" "$finished"
+  else
+    mapfile -t patches < <(pending "$name")
+    [ ${#patches[@]} -gt 0 ] || die "no pending patches for $name"
+    for patch in "${patches[@]}"; do
+      apply_patch "$name" "$VELES_ROOT/patches/$name/$patch" "$finished"
+    done
   fi
+  printf 'applied, uncommitted — review with git status && git diff HEAD\n'
+}
+
+apply_patch() {
+  local name=$1 patch=$2 finished=$3 p=${2##*/} snapshot rev
   [ -f "$patch" ] && [ ! -L "$patch" ] || die "no such regular patch: $patch"
   snapshot="$(git rev-parse --absolute-git-dir)/veles-apply.patch"
   if ! cp -P --remove-destination -- "$patch" "$snapshot" || [ -L "$snapshot" ] || [ ! -f "$snapshot" ]; then
@@ -245,10 +265,9 @@ cmd_apply() {
   printf '%s\n' "$patch"
   sha256sum "$snapshot"
   git apply --stat --summary "$snapshot"
-  git apply --3way "$snapshot"
-  p=${patch##*/}
+  git apply --3way "$snapshot" || [ -n "$(git ls-files --unmerged)" ] || die "$p does not apply"
   [[ ! $p =~ $PATCH_RE || $p < $(cat "$STATE/handled/$name" 2>/dev/null) ]] || handle "$name" "$STATE/staged/$name@$p"
-  printf 'applied, uncommitted — review with git status && git diff HEAD\n'
+  [ -z "$(git ls-files --unmerged)" ] || die "conflicts from $p; resolve and git add, then apply the rest"
   [ -n "$finished" ] || return 0
   [ "$(sha256sum <"$snapshot")" = "$(sha256sum <"$patch")" ] || die "patch changed during apply, kept $patch"
   rm -f -- "$patch"
@@ -261,7 +280,7 @@ staged_name() {
 }
 
 cmd_stage() {
-  local origin name dir p wanted handled f tmp base
+  local origin name dir p wanted f tmp base
   [ -d "$VELES_ROOT" ] && [ ! -L "$VELES_ROOT" ] || return 0
   base=$(cd -P -- "$VELES_ROOT" && pwd -P) || return 0
   mkdir -p "$STATE/staged"
@@ -269,15 +288,7 @@ cmd_stage() {
     name=${origin##*/}
     check_name "$name"
     dir="$VELES_ROOT/patches/$name"
-    handled=$(cat "$STATE/handled/$name" 2>/dev/null) || handled=
-    wanted=()
-    if real_sub patches "$name"; then
-      for p in "$dir"/*.patch; do
-        p=${p##*/}
-        [[ $p =~ $PATCH_RE && $p > $handled && -f $dir/$p && ! -L $dir/$p ]] || continue
-        wanted+=("$p")
-      done
-    fi
+    mapfile -t wanted < <(pending "$name")
     for f in "$STATE/staged/$name"@[0-9]*.patch; do
       [[ " ${wanted[*]} " == *" ${f##*@} "* ]] || rm -f -- "$f"
     done
@@ -309,12 +320,12 @@ accept_project() (
   shift
   fail() {
     mkdir -p "$STATE/failed"
-    printf '%s\n' "$*" >"$STATE/failed/$name"
+    printf '%s\n' "$*" | tee "$STATE/failed/$name" >&2
     exit 1
   }
   repo=$(cat "$STATE/origins/$name") || fail "no origin recorded"
   cd "$repo" || fail "$repo unreachable from veles-accept"
-  git diff --quiet || fail "$repo has unstaged changes"
+  [ -z "$(git ls-files --unmerged)" ] || fail "$repo has unresolved conflicts"
   base=${1##*-}
   base=${base%.patch}
   git diff --cached --quiet || [ "$(git write-tree)" = "$(git rev-parse --verify --quiet "$base^{tree}")" ] \
