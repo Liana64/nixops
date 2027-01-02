@@ -22,8 +22,19 @@
           aspects.veles
           {
             agentic.workspace = lib.mkForce "${homeDir name}/work";
-            agentic.additionalDirectories = ["/nix/nixops" "${house.realCode}/git.milberry.org/liana/docs"];
+            agentic.additionalDirectories = ["${house.realCode}/git.milberry.org/liana/docs"];
             agentic.antigravity.enable = true;
+            nixd.flakePath = "${homeDir name}/work/nixops";
+            agentic.claude.permissions.allow = lib.optionals (name == "agentic") (
+              map (cmd: "Bash(${cmd} *)") [
+                "nix derivation show"
+                "nix flake show"
+                "nix log"
+                "nix path-info"
+                "nix why-depends"
+                "nix-instantiate --parse"
+              ]
+            );
           }
           house.scratchTree
         ];
@@ -32,7 +43,7 @@
         landlock = {
           connectTcpPorts = [443];
           bindTcpPorts = [0];
-          roDirs = ["/etc/claude-code" "/nix/nixops"];
+          roDirs = ["/etc/claude-code"];
           roFiles = ["/var/secrets/eek/gateway-key"];
           rwDirs = [house.drop house.velesDir "${house.code}/git.milberry.org/liana/docs"];
           # fixed-output derivations fetch daemon-side, outside landlock — the 443 limit is not an exfiltration boundary

@@ -4,11 +4,11 @@
     config,
     lib,
     pkgs,
-    flakePath,
     ...
   }: let
     servers = import ../../_lib/lsp-servers.nix {
-      inherit pkgs flakePath;
+      inherit pkgs;
+      inherit (config.nixd) flakePath;
       housing = inputs.nix-housing;
     };
     ours = (pkgs.formats.toml {}).generate "languages-ours.toml" config.programs.helix.languages;

@@ -1,6 +1,7 @@
 # @desc: Nix language — nixd with flake-aware option completion, alejandra formatting
 {user, ...}: {
   flake.modules.homeManager.helix = {
+    config,
     pkgs,
     lib,
     osConfig,
@@ -11,9 +12,15 @@
       if osConfig == null
       then "framework"
       else osConfig.networking.hostName;
-    flake = ''builtins.getFlake "${flakePath}"'';
+    flake = ''builtins.getFlake "${config.nixd.flakePath}"'';
   in {
-    programs.helix.languages = {
+    options.nixd.flakePath = lib.mkOption {
+      type = lib.types.str;
+      default = flakePath;
+      description = "Flake nixd reads option completions from.";
+    };
+
+    config.programs.helix.languages = {
       language-server.nixd = {
         config.nixd = {
           nixpkgs.expr = "import (${flake}).inputs.nixpkgs { }";
